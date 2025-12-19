@@ -1,0 +1,32 @@
+export const callGemini = async (prompt:any, isJson = false) => {
+  const delays = [1000, 2000, 4000];
+  for (let i = 0; i <= delays.length; i++) {
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=AIzaSyBFCGLzszmnwyMqW1d0M5MKefxFnPsylMw`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+               responseMimeType: isJson ? "application/json" : "text/plain"
+            }
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        if (response.status >= 400 && response.status < 500 && response.status !== 429) return null; 
+        throw new Error(`API Error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || null;
+    } catch (error) {
+      if (i === delays.length) return null;
+      await new Promise(resolve => setTimeout(resolve, delays[i]));
+    }
+  }
+  return null;
+};

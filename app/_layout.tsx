@@ -1,24 +1,26 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import React from 'react';
+import { StatusBar } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import * as eva from '@eva-design/eva';
+import { ApplicationProvider, IconRegistry } from '@ui-kitten/components';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { VehicleProvider } from '@/context/vehicleContext';
+import AppNavigation from './navigation';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+// Correct imports based on the src/ structure
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
-
+export default function App() {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <VehicleProvider>
+      <ApplicationProvider {...eva} theme={eva.light}>
+        <SafeAreaProvider style={{flex:1}}>
+          <StatusBar animated />
+          {/* NavigationContainer must wrap the top-level Navigator */}
+
+            <AppNavigation />
+        </SafeAreaProvider>
+      </ApplicationProvider>
+    </VehicleProvider>
   );
 }
