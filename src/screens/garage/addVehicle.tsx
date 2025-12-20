@@ -3,7 +3,7 @@ import { ScrollView, View, StyleSheet, Alert, TouchableOpacity } from 'react-nat
 import { Layout, Text, Button, Input, TopNavigation, TopNavigationAction, Divider, Spinner, useTheme, Card, Modal } from '@ui-kitten/components';
 import { ArrowLeft, CheckSquare } from 'lucide-react-native';
 import { useVehicles } from '@/context/vehicleContext';
-import { callGemini } from '@/app/AI/callGemini';
+import { callGemini } from '@/src/AI/callGemini';
 import SimpleSelect from '@/components/ui/SimpleSelect';
 
 
@@ -50,10 +50,7 @@ const COMMON_FEATURES = [
 ];
 
 const CAR_IMAGES = [
-  "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1542362567-b07e54358753?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1503376763036-066120622c74?auto=format&fit=crop&w=800&q=80"
+  'https://www.shutterstock.com/image-vector/car-logo-icon-emblem-design-600nw-473088037.jpg'
 ];
 
 export default function AddVehicleScreen({ navigation }) {
@@ -169,7 +166,7 @@ export default function AddVehicleScreen({ navigation }) {
   const renderBackAction = () => <TopNavigationAction icon={<ArrowLeft color="black" />} onPress={() => navigation.goBack()} />;
 
   return (
-    <Layout style={{ flex: 1 }}>
+    <Layout style={{ flex: 1, height: '100%', overflow: 'hidden'  }}>
       <TopNavigation title="Add Vehicle" alignment="center" accessoryLeft={renderBackAction} />
       <Divider />
       <ScrollView contentContainerStyle={styles.content}>
@@ -241,7 +238,7 @@ export default function AddVehicleScreen({ navigation }) {
         <Button style={{ marginTop: 24 }} onPress={handleAdd}>Save Vehicle</Button>
       </ScrollView>
 
-      <Modal visible={loadingModalVisible} backdropStyle={{ backgroundColor: 'rgba(0,0,0,0.5)' }} style={{ width: '80%' }}>
+      <Modal visible={loadingModalVisible} backdropStyle={{ backgroundColor: 'rgba(0,0,0,0.5)' }} style={{ width: '80%', zIndex:1000 }}>
         <Card disabled={true}>
           <View style={{ alignItems: 'center', padding: 16 }}>
             <Spinner size='large'/>
@@ -254,7 +251,7 @@ export default function AddVehicleScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 24 },
+  content: { padding: 24,paddingBottom:48 },
   input: { marginBottom: 16 },
   row: { flexDirection: 'row' },
   optionsContainer: { padding: 16, borderRadius: 8, borderWidth: 1, borderColor: '#E4E9F2', marginBottom: 16 },

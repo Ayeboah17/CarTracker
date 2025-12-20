@@ -33,10 +33,11 @@ export const VehicleProvider = ({ children }) => {
   const addServiceLog = (vehicleId, log) => {
     setVehicles(prev => prev.map(v => {
       if (v.id === vehicleId) {
-        // Update service status for this specific service type
+        // Update service status: take the max mileage between current status and new log
+        const currentLastMileage = v.serviceStatus?.[log.type] || 0;
         const newServiceStatus = { 
           ...(v.serviceStatus || {}),
-          [log.type]: log.mileage 
+          [log.type]: Math.max(currentLastMileage, log.mileage)
         };
 
         return { 
@@ -50,8 +51,33 @@ export const VehicleProvider = ({ children }) => {
     }));
   };
 
+  const deleteServiceLog = (vehicleId, logId) => {
+    setVehicles(prev => prev.map(v => {
+      if (v.id === vehicleId) {
+        // 1. Remove the log
+        const updatedLogs = v.logs.filter(log => log.id !== logId);
+        
+        // 2. Recalculate Service Status from scratch based on remaining logs
+        const newServiceStatus = {};
+        updatedLogs.forEach(log => {
+            const currentMax = newServiceStatus[log.type] || 0;
+            if (log.mileage > currentMax) {
+                newServiceStatus[log.type] = log.mileage;
+            }
+        });
+
+        return {
+          ...v,
+          logs: updatedLogs,
+          serviceStatus: newServiceStatus
+        };
+      }
+      return v;
+    }));
+  };
+
   return (
-    <VehicleContext.Provider value={{ vehicles, addVehicle, updateVehicle, deleteVehicle, addServiceLog }}>
+    <VehicleContext.Provider value={{ vehicles, addVehicle, updateVehicle, deleteVehicle, addServiceLog, deleteServiceLog }}>
       {children}
     </VehicleContext.Provider>
   );

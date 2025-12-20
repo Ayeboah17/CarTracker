@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, Image, Alert } from 'react-native';
+import { View, ScrollView, StyleSheet, Image, Alert, TouchableOpacity } from 'react-native';
 import { Layout, Text, Button, Card, useTheme, Divider, TopNavigation, TopNavigationAction, Modal, Spinner } from '@ui-kitten/components';
 
 import { 
@@ -7,11 +7,10 @@ import {
   Gauge, Euro, AlertCircle, Book, CheckCircle2, X
 } from 'lucide-react-native';
 import { useVehicles } from '@/context/vehicleContext';
-import { callGemini } from '@/app/AI/callGemini';
+import { callGemini } from '@/src/AI/callGemini';
 
 const SERVICE_INTERVALS = [
   { label: 'Oil Change', interval: 20000, key: 'oil_change' },
-  { label: 'Brake Fluid', interval: 40000, key: 'brake_fluid' },
   { label: 'Spark Plugs', interval: 60000, key: 'spark_plugs' },
   { label: 'Air Filter', interval: 60000, key: 'air_filter' },
   { label: 'Timing Belt', interval: 200000, key: 'timing_belt' },
@@ -19,20 +18,26 @@ const SERVICE_INTERVALS = [
 
 export default function CarDashboardScreen({ route, navigation }) {
   const { vehicleId } = route.params;
-  const { vehicles, deleteVehicle, updateVehicle } = useVehicles();
+  const { vehicles, deleteVehicle, updateVehicle, deleteServiceLog } = useVehicles();
   const theme = useTheme();
   
   const vehicle = vehicles.find(v => v.id === vehicleId);
   
-  // Tutorial Modal State
+  // States
   const [tutorialVisible, setTutorialVisible] = useState(false);
   const [tutorialLoading, setTutorialLoading] = useState(false);
   const [tutorialContent, setTutorialContent] = useState(null);
   const [selectedFeature, setSelectedFeature] = useState('');
+  
+  // Toggles for UI sections
+  const [hideIssues, setHideIssues] = useState(false);
+  const [hideFeatures, setHideFeatures] = useState(false);
 
   if (!vehicle) return null; 
 
-  const handleDelete = () => {
+  // --- Handlers ---
+
+  const handleDeleteVehicle = () => {
     Alert.alert("Delete Vehicle", "Are you sure? This cannot be undone.", [
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: () => {
@@ -42,10 +47,17 @@ export default function CarDashboardScreen({ route, navigation }) {
     ]);
   };
 
+  const handleDeleteLog = (logId) => {
+    Alert.alert("Delete Log", "Remove this service record?", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => deleteServiceLog(vehicleId, logId) }
+    ]);
+  };
+
   const handleFeatureTutorial = async (feature) => {
     setSelectedFeature(feature);
     
-    // Check if we already cached this tutorial
+    // Check cache
     if (vehicle.featureTutorials && vehicle.featureTutorials[feature]) {
       setTutorialContent(vehicle.featureTutorials[feature]);
       setTutorialVisible(true);
@@ -70,7 +82,7 @@ export default function CarDashboardScreen({ route, navigation }) {
       try {
         const data = JSON.parse(res);
         setTutorialContent(data);
-        // Save to context so we don't fetch again
+        // Cache result
         const updatedTutorials = { ...(vehicle.featureTutorials || {}), [feature]: data };
         updateVehicle(vehicleId, { featureTutorials: updatedTutorials });
       } catch (e) {
@@ -82,9 +94,8 @@ export default function CarDashboardScreen({ route, navigation }) {
   };
 
   const renderBack = () => <TopNavigationAction icon={<ArrowLeft color="black" />} onPress={() => navigation.goBack()} />;
-  const renderTrash = () => <TopNavigationAction icon={<Trash2 color="red" />} onPress={handleDelete} />;
+  const renderTrash = () => <TopNavigationAction icon={<Trash2 color="red" />} onPress={handleDeleteVehicle} />;
 
-  // Quick Stats
   const totalCost = vehicle.logs.reduce((acc, log) => acc + (log.cost || 0), 0);
 
   return (
@@ -140,11 +151,17 @@ export default function CarDashboardScreen({ route, navigation }) {
             })}
           </Card>
 
-          {/* Common Issues (Fetched via AI on creation) */}
-          {vehicle.commonIssues && vehicle.commonIssues.length > 0 && (
-            <>
-              <Text category="h6" style={styles.sectionTitle}>Common Issues at {vehicle.mileage.toLocaleString()} km</Text>
-              {vehicle.commonIssues.map((issue, idx) => (
+          {/* Common Issues */}
+          <View style={styles.rowBetween}>
+             <Text category="h6" style={styles.sectionTitle}>Common Issues</Text>
+             <Button size="tiny" appearance="ghost" onPress={() => setHideIssues(!hideIssues)}>
+                {hideIssues ? 'Show' : 'Hide'}
+             </Button>
+          </View>
+
+          {!hideIssues && (
+             vehicle.commonIssues && vehicle.commonIssues.length > 0 ? (
+               vehicle.commonIssues.map((issue, idx) => (
                 <Card key={idx} style={styles.issueCard}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
                     <AlertCircle size={16} color={theme['color-warning-600']} />
@@ -155,29 +172,42 @@ export default function CarDashboardScreen({ route, navigation }) {
                     <Text category="c1" status="primary">Fix: {issue.fix}</Text>
                   </Layout>
                 </Card>
-              ))}
-            </>
+              ))
+             ) : (
+                <Layout level="2" style={{ padding: 16, alignItems: 'center', borderRadius: 8 }}>
+                   <Spinner size="small" />
+                   <Text category="c1" appearance="hint" style={{ marginTop: 8 }}>Scanning vehicle database...</Text>
+                </Layout>
+             )
           )}
 
           {/* Features */}
           {vehicle.features && vehicle.features.length > 0 && (
             <>
-              <Text category="h6" style={styles.sectionTitle}>Features & Tutorials</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                {vehicle.features.map((feature, i) => (
-                  <Button 
-                    key={i} 
-                    size="small" 
-                    appearance="outline" 
-                    status="basic"
-                    style={{ margin: 4 }}
-                    accessoryLeft={<Book size={14} color={theme['text-hint-color']} />}
-                    onPress={() => handleFeatureTutorial(feature)}
-                  >
-                    {feature}
-                  </Button>
-                ))}
+              <View style={styles.rowBetween}>
+                <Text category="h6" style={styles.sectionTitle}>Features & Tutorials</Text>
+                <Button size="tiny" appearance="ghost" onPress={() => setHideFeatures(!hideFeatures)}>
+                    {hideFeatures ? 'Show' : 'Hide'}
+                </Button>
               </View>
+              
+              {!hideFeatures && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                    {vehicle.features.map((feature, i) => (
+                    <Button 
+                        key={i} 
+                        size="small" 
+                        appearance="outline" 
+                        status="basic"
+                        style={{ margin: 4 }}
+                        accessoryLeft={<Book size={14} color={theme['text-hint-color']} />}
+                        onPress={() => handleFeatureTutorial(feature)}
+                    >
+                        {feature}
+                    </Button>
+                    ))}
+                </View>
+              )}
             </>
           )}
 
@@ -227,15 +257,22 @@ export default function CarDashboardScreen({ route, navigation }) {
             <Text category="h6" style={styles.sectionTitle}>Recent Logs</Text>
           </View>
           
-          {vehicle.logs.slice(0, 3).map((log, i) => (
-            <Layout level="2" key={i} style={styles.logItem}>
-              <View>
-                <Text category="s1">{log.type}</Text>
-                <Text category="c1" appearance="hint">{new Date(log.date).toLocaleDateString()}</Text>
-              </View>
-              <Text status="primary">€{log.cost}</Text>
-            </Layout>
-          ))}
+          {vehicle.logs.length === 0 ? (
+             <Text appearance="hint">No service history yet.</Text>
+          ) : (
+             vehicle.logs.slice(0, 10).map((log, i) => (
+                <TouchableOpacity key={i} onPress={() => handleDeleteLog(log.id)} >
+                    <Layout level="2" style={styles.logItem}>
+                    <View>
+                        <Text category="s1">{log.type}</Text>
+                        {log.notes ? <Text category="c1" appearance="hint">{log.notes}</Text> : null}
+                        <Text category="c2" appearance="hint" style={{marginTop: 4}}>{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km</Text>
+                    </View>
+                    <Text status="primary">€{log.cost}</Text>
+                    </Layout>
+                </TouchableOpacity>
+            ))
+          )}
 
         </View>
       </ScrollView>
@@ -296,7 +333,7 @@ const styles = StyleSheet.create({
   sectionTitle: { marginBottom: 12, marginTop: 16 },
   actionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 24 },
   actionBtn: { width: '48%' },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 8 },
   logItem: { padding: 16, borderRadius: 12, flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
   issueCard: { marginBottom: 12, borderLeftWidth: 4, borderLeftColor: '#FFA726' }
 });

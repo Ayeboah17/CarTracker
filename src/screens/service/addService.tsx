@@ -12,7 +12,7 @@ const SERVICE_TYPES = [
   { value: 'brake_fluid', label: 'Brake Fluid' }, 
   { value: 'spark_plugs', label: 'Spark Plugs' }, 
   { value: 'air_filter', label: 'Air Filter' },
-  { value: 'timing_belt', label: 'Timing Belt (Wet)' }, 
+  { value: 'timing_belt', label: 'Timing Belt' }, 
   { value: 'tire_rotation', label: 'Tire Rotation' },
   { value: 'other', label: 'Other' }
 ];

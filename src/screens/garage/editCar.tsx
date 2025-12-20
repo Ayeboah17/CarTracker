@@ -14,6 +14,9 @@ export default function EditCarScreen({ route, navigation }) {
   const [features, setFeatures] = useState(vehicle.features || []);
   const [newFeature, setNewFeature] = useState('');
   const [engine,setEngine] = useState(vehicle.engine)
+  const [model,setModel] = useState(vehicle.model)
+  const [make,setMake] = useState(vehicle.make)
+  const [year,setYear] = useState(vehicle.year)
 
   const handleSave = () => {
     updateVehicle(vehicleId, {
@@ -54,6 +57,28 @@ export default function EditCarScreen({ route, navigation }) {
         <Input 
           value={engine} 
           onChangeText={setEngine} 
+          style={{ marginBottom: 24 }}
+        />
+
+         <Text category="s1" style={{ marginBottom: 8 }}>Update Make</Text>
+        <Input 
+          value={make} 
+          onChangeText={setMake} 
+          style={{ marginBottom: 24 }}
+        />
+
+         <Text category="s1" style={{ marginBottom: 8 }}>Update Model</Text>
+        <Input 
+          value={model} 
+          onChangeText={setModel} 
+          style={{ marginBottom: 24 }}
+        />
+
+        <Text category="s1" style={{ marginBottom: 8 }}>Update Year </Text>
+        <Input 
+          value={year} 
+          onChangeText={setYear} 
+          keyboardType="numeric" 
           style={{ marginBottom: 24 }}
         />
 

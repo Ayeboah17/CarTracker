@@ -4,9 +4,9 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { BottomNavigation, BottomNavigationTab } from '@ui-kitten/components';
 import { BookOpen, Car, Sparkles } from 'lucide-react-native';
-import GarageScreen from '../screens/garage';
-import MechanicScreen from '../screens/mechanic';
-import GuidesScreen from '../screens/guides';
+import GarageScreen from '../screens/garage/garage';
+import MechanicScreen from '../screens/mechanic/mechanic';
+import GuidesScreen from '../screens/guides/guides';
 import AddVehicleScreen from '../screens/garage/addVehicle';
 import CarDashboardScreen from '../screens/garage/carDashboard';
 import AddServiceScreen from '../screens/service/addService';
@@ -22,7 +22,8 @@ const Stack = createStackNavigator();
 const BottomTab = ({ navigation, state }) => (
   <BottomNavigation
     selectedIndex={state.index}
-    onSelect={index => navigation.navigate(state.routeNames[index])}>
+    onSelect={index => navigation.navigate(state.routeNames[index])}
+    style={{marginBottom:10}}>
     <BottomNavigationTab title='GARAGE' icon={(props) => <Car {...props} />} />
     <BottomNavigationTab title='MECHANIC' icon={(props) => <Sparkles {...props} />} />
     <BottomNavigationTab title='GUIDES' icon={(props) => <BookOpen {...props} />} />
@@ -40,6 +41,7 @@ const TabNavigator = () => (
 export default function AppNavigation() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
+      
       <Stack.Screen name="Root" component={TabNavigator} />
       <Stack.Screen name="AddVehicle" component={AddVehicleScreen} />
       <Stack.Screen name="CarDashboard" component={CarDashboardScreen} />

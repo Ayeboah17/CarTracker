@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { ScrollView, View, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { Layout, Text, Button, Input, TopNavigation, TopNavigationAction, Divider, Spinner, useTheme } from '@ui-kitten/components';
 import { MessageSquare, Send, ArrowLeft } from 'lucide-react-native';
-import { callGemini } from '@/app/AI/callGemini';
+import { callGemini } from '@/src/AI/callGemini';
 import { useVehicles } from '@/context/vehicleContext';
 
 
