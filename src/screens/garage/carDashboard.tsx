@@ -151,12 +151,12 @@ export default function CarDashboardScreen({ route, navigation }) {
           <View style={styles.statsGrid}>
             <Card style={styles.statCard}>
               <AlertCircle size={20} color={theme['color-primary-500']} />
-              <Text category="h6" style={{ marginTop: 8 }}>{vehicle.issueLogs.length}</Text>
+              <Text category="h6" style={{ marginTop: 8 }}>{vehicle.issueLogs?.length}</Text>
               <Text category="c1" appearance="hint">Unresolved Issues</Text>
             </Card>
             <Card style={styles.statCard}>
               <Wrench size={20} color={theme['color-primary-500']} />
-              <Text category="h6" style={{ marginTop: 8 }}>{`${(vehicle.issueLogs.length + vehicle.logs.length)}`}</Text>
+              <Text category="h6" style={{ marginTop: 8 }}>{`${(vehicle.issueLogs?.length + vehicle.logs?.length)}`}</Text>
               <Text category="c1" appearance="hint">Total Services</Text>
             </Card>
           </View>
