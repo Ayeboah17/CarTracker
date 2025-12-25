@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import { View, ScrollView, StyleSheet, Image, Alert, TouchableOpacity } from 'react-native';
-import { Layout, Text, Button, Card, useTheme, Divider, TopNavigation, TopNavigationAction, Modal, Spinner } from '@ui-kitten/components';
-
-import { 
-  Wrench, Sparkles, BookOpen, Edit3, ArrowLeft, Trash2, 
-  Gauge, Euro, AlertCircle, Book, CheckCircle2, X
-} from 'lucide-react-native';
+import { Layout, Text, Button, Card, useTheme, Divider, TopNavigation, TopNavigationAction, Modal, Spinner, Input } from '@ui-kitten/components';
 import { useVehicles } from '@/context/vehicleContext';
 import { callGemini } from '@/src/AI/callGemini';
 
-const SERVICE_INTERVALS = [
+import { 
+  Wrench, Sparkles, BookOpen, Edit3, ArrowLeft, Trash2, 
+  Gauge, Euro, AlertCircle, Book, CheckCircle2, X, Settings
+} from 'lucide-react-native';
+
+const DEFAULT_SERVICE_INTERVALS = [
   { label: 'Oil Change', interval: 20000, key: 'oil_change' },
   { label: 'Spark Plugs', interval: 60000, key: 'spark_plugs' },
   { label: 'Air Filter', interval: 60000, key: 'air_filter' },
@@ -18,7 +18,7 @@ const SERVICE_INTERVALS = [
 
 export default function CarDashboardScreen({ route, navigation }) {
   const { vehicleId } = route.params;
-  const { vehicles, deleteVehicle, updateVehicle, deleteServiceLog } = useVehicles();
+  const { vehicles, deleteVehicle, updateVehicle, deleteServiceLog, deleteIssueLog, updateServiceInterval } = useVehicles();
   const theme = useTheme();
   
   const vehicle = vehicles.find(v => v.id === vehicleId);
@@ -29,9 +29,13 @@ export default function CarDashboardScreen({ route, navigation }) {
   const [tutorialContent, setTutorialContent] = useState(null);
   const [selectedFeature, setSelectedFeature] = useState('');
   
+  // Intervals Modal
+  const [intervalModalVisible, setIntervalModalVisible] = useState(false);
+  const [editingIntervals, setEditingIntervals] = useState({});
+
   // Toggles for UI sections
-  const [hideIssues, setHideIssues] = useState(false);
-  const [hideFeatures, setHideFeatures] = useState(false);
+  const [hideIssues, setHideIssues] = useState(true);
+  const [hideFeatures, setHideFeatures] = useState(true);
 
   if (!vehicle) return null; 
 
@@ -47,11 +51,34 @@ export default function CarDashboardScreen({ route, navigation }) {
     ]);
   };
 
-  const handleDeleteLog = (logId) => {
-    Alert.alert("Delete Log", "Remove this service record?", [
+  const handleDeleteLog = (logId, isIssue = false) => {
+    Alert.alert("Delete Log", "Remove this record?", [
         { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: () => deleteServiceLog(vehicleId, logId) }
+        { text: "Delete", style: "destructive", onPress: () => {
+            if (isIssue) deleteIssueLog(vehicleId, logId);
+            else deleteServiceLog(vehicleId, logId);
+        }}
     ]);
+  };
+
+  const handleOpenIntervals = () => {
+      // Load current intervals into local state for editing
+      const current = {};
+      DEFAULT_SERVICE_INTERVALS.forEach(item => {
+          current[item.key] = (vehicle.customIntervals?.[item.key] || item.interval).toString();
+      });
+      setEditingIntervals(current);
+      setIntervalModalVisible(true);
+  };
+
+  const handleSaveIntervals = () => {
+      Object.keys(editingIntervals).forEach(key => {
+          const val = parseInt(editingIntervals[key]);
+          if (!isNaN(val)) {
+              updateServiceInterval(vehicleId, key, val);
+          }
+      });
+      setIntervalModalVisible(false);
   };
 
   const handleFeatureTutorial = async (feature) => {
@@ -95,8 +122,8 @@ export default function CarDashboardScreen({ route, navigation }) {
 
   const renderBack = () => <TopNavigationAction icon={<ArrowLeft color="black" />} onPress={() => navigation.goBack()} />;
   const renderTrash = () => <TopNavigationAction icon={<Trash2 color="red" />} onPress={handleDeleteVehicle} />;
-
-  const totalCost = vehicle.logs.reduce((acc, log) => acc + (log.cost || 0), 0);
+  
+  const totalCost = vehicle.logs.reduce((acc, log) => acc + (log.cost || 0), 0) + (vehicle.issueLogs || []).reduce((acc, log) => acc + (log.cost || 0), 0);
 
   return (
     <Layout style={{ flex: 1 }}>
@@ -121,14 +148,35 @@ export default function CarDashboardScreen({ route, navigation }) {
             </Card>
           </View>
 
+          <View style={styles.statsGrid}>
+            <Card style={styles.statCard}>
+              <AlertCircle size={20} color={theme['color-primary-500']} />
+              <Text category="h6" style={{ marginTop: 8 }}>{vehicle.issueLogs.length}</Text>
+              <Text category="c1" appearance="hint">Unresolved Issues</Text>
+            </Card>
+            <Card style={styles.statCard}>
+              <Wrench size={20} color={theme['color-primary-500']} />
+              <Text category="h6" style={{ marginTop: 8 }}>{`${(vehicle.issueLogs.length + vehicle.logs.length)}`}</Text>
+              <Text category="c1" appearance="hint">Total Services</Text>
+            </Card>
+          </View>
+
+
           {/* Service Intervals */}
-          <Text category="h6" style={styles.sectionTitle}>Service Health</Text>
+          <View style={styles.rowBetween}>
+             <Text category="h6" style={styles.sectionTitle}>Service Health</Text>
+             <Button size="tiny" appearance="ghost" accessoryLeft={<Settings size={14} color={theme['color-primary-500']} />} onPress={handleOpenIntervals}>
+                Intervals
+             </Button>
+          </View>
+          
           <Card>
-            {SERVICE_INTERVALS.map((item, i) => {
+            {DEFAULT_SERVICE_INTERVALS.map((item, i) => {
+              const currentInterval = vehicle.customIntervals?.[item.key] || item.interval;
               const last = vehicle.serviceStatus?.[item.key] || 0;
-              const next = last + item.interval;
+              const next = last + currentInterval;
               const remaining = next - vehicle.mileage;
-              const progress = Math.max(0, Math.min(100, (1 - remaining/item.interval) * 100));
+              const progress = Math.max(0, Math.min(100, (1 - remaining/currentInterval) * 100));
               const isOverdue = remaining < 0;
 
               return (
@@ -244,6 +292,15 @@ export default function CarDashboardScreen({ route, navigation }) {
             <Button 
               style={styles.actionBtn} 
               appearance="outline" 
+              status="warning"
+              accessoryLeft={<AlertCircle color={theme['color-warning-500']}/>}
+              onPress={() => navigation.navigate('AddIssue', { vehicleId })}
+            >
+              Log Issue
+            </Button>
+            <Button 
+              style={[styles.actionBtn, { width: '100%' }]} 
+              appearance="outline" 
               status="basic"
               accessoryLeft={<Edit3 color={theme['text-hint-color']}/>}
               onPress={() => navigation.navigate('EditCar', { vehicleId })}
@@ -252,16 +309,32 @@ export default function CarDashboardScreen({ route, navigation }) {
             </Button>
           </View>
 
-          {/* Recent Logs Preview */}
-          <View style={styles.rowBetween}>
-            <Text category="h6" style={styles.sectionTitle}>Recent Logs</Text>
-          </View>
-          
+          {/* Issue Logs Section */}
+          <Text category="h6" style={styles.sectionTitle}>Reported Issues</Text>
+          {(!vehicle.issueLogs || vehicle.issueLogs.length === 0) ? (
+             <Text appearance="hint">No reported issues.</Text>
+          ) : (
+             vehicle.issueLogs.map((log, i) => (
+                <TouchableOpacity key={i} onPress={() => navigation.navigate('IssueDetail', { vehicleId, issueId: log.id })}>
+                    <Layout level="4" style={[styles.logItem, { borderLeftColor: theme['color-warning-500'], borderLeftWidth: 4 }]}>
+                        <View>
+                            <Text category="s1">{log.type}</Text>
+                            <Text category="p2">{log.notes}</Text>
+                            <Text category="c2" appearance="hint" style={{marginTop: 4}}>{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km</Text>
+                        </View>
+                        {log.cost > 0 && <Text status="warning">€{log.cost}</Text>}
+                    </Layout>
+                </TouchableOpacity>
+            ))
+          )}
+
+          {/* Service Logs Section */}
+          <Text category="h6" style={styles.sectionTitle}>Service History</Text>
           {vehicle.logs.length === 0 ? (
              <Text appearance="hint">No service history yet.</Text>
           ) : (
              vehicle.logs.slice(0, 10).map((log, i) => (
-                <TouchableOpacity key={i} onPress={() => handleDeleteLog(log.id)} >
+                <TouchableOpacity key={i} onPress={() => navigation.navigate('ServiceDetail', { vehicleId, logId: log.id })} onLongPress={() => handleDeleteLog(log.id)}>
                     <Layout level="2" style={styles.logItem}>
                     <View>
                         <Text category="s1">{log.type}</Text>
@@ -321,6 +394,34 @@ export default function CarDashboardScreen({ route, navigation }) {
             <Text>Failed to load tutorial.</Text>
           )}
         </Card>
+      </Modal>
+
+      {/* Service Interval Edit Modal */}
+      <Modal
+        visible={intervalModalVisible}
+        backdropStyle={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
+        onBackdropPress={() => setIntervalModalVisible(false)}
+        style={{ width: '85%' }}
+      >
+          <Card disabled={true}>
+              <Text category="h6" style={{marginBottom: 16}}>Edit Service Intervals (km)</Text>
+              <ScrollView style={{maxHeight: 400}}>
+                  {DEFAULT_SERVICE_INTERVALS.map((item, idx) => (
+                      <View key={idx} style={{marginBottom: 12}}>
+                          <Text category="label" appearance="hint">{item.label}</Text>
+                          <Input 
+                              keyboardType="numeric"
+                              value={editingIntervals[item.key]}
+                              onChangeText={text => setEditingIntervals(prev => ({...prev, [item.key]: text}))}
+                          />
+                      </View>
+                  ))}
+              </ScrollView>
+              <View style={{flexDirection:'row', justifyContent:'flex-end', marginTop: 16, gap: 12}}>
+                  <Button appearance="ghost" onPress={() => setIntervalModalVisible(false)}>Cancel</Button>
+                  <Button onPress={handleSaveIntervals}>Save</Button>
+              </View>
+          </Card>
       </Modal>
     </Layout>
   );

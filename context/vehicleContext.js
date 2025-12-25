@@ -33,7 +33,6 @@ export const VehicleProvider = ({ children }) => {
   const addServiceLog = (vehicleId, log) => {
     setVehicles(prev => prev.map(v => {
       if (v.id === vehicleId) {
-        // Update service status: take the max mileage between current status and new log
         const currentLastMileage = v.serviceStatus?.[log.type] || 0;
         const newServiceStatus = { 
           ...(v.serviceStatus || {}),
@@ -43,7 +42,7 @@ export const VehicleProvider = ({ children }) => {
         return { 
           ...v, 
           mileage: Math.max(v.mileage, log.mileage),
-          logs: [log, ...v.logs],
+          logs: [log, ...(v.logs || [])],
           serviceStatus: newServiceStatus
         };
       }
@@ -54,10 +53,9 @@ export const VehicleProvider = ({ children }) => {
   const deleteServiceLog = (vehicleId, logId) => {
     setVehicles(prev => prev.map(v => {
       if (v.id === vehicleId) {
-        // 1. Remove the log
         const updatedLogs = v.logs.filter(log => log.id !== logId);
         
-        // 2. Recalculate Service Status from scratch based on remaining logs
+        // Recalculate Service Status
         const newServiceStatus = {};
         updatedLogs.forEach(log => {
             const currentMax = newServiceStatus[log.type] || 0;
@@ -76,8 +74,58 @@ export const VehicleProvider = ({ children }) => {
     }));
   };
 
+  const addIssueLog = (vehicleId, log) => {
+    setVehicles(prev => prev.map(v => {
+        if (v.id === vehicleId) {
+            return {
+                ...v,
+                mileage: Math.max(v.mileage, log.mileage),
+                issueLogs: [log, ...(v.issueLogs || [])]
+            };
+        }
+        return v;
+    }));
+  };
+
+  const deleteIssueLog = (vehicleId, logId) => {
+      setVehicles(prev => prev.map(v => {
+          if (v.id === vehicleId) {
+              return {
+                  ...v,
+                  issueLogs: (v.issueLogs || []).filter(l => l.id !== logId)
+              };
+          }
+          return v;
+      }));
+  };
+
+  const updateServiceInterval = (vehicleId, type, newInterval) => {
+      setVehicles(prev => prev.map(v => {
+          if (v.id === vehicleId) {
+              return {
+                  ...v,
+                  customIntervals: {
+                      ...(v.customIntervals || {}),
+                      [type]: newInterval
+                  }
+              };
+          }
+          return v;
+      }));
+  };
+
   return (
-    <VehicleContext.Provider value={{ vehicles, addVehicle, updateVehicle, deleteVehicle, addServiceLog, deleteServiceLog }}>
+    <VehicleContext.Provider value={{ 
+        vehicles, 
+        addVehicle, 
+        updateVehicle, 
+        deleteVehicle, 
+        addServiceLog, 
+        deleteServiceLog, 
+        addIssueLog, 
+        deleteIssueLog, 
+        updateServiceInterval 
+    }}>
       {children}
     </VehicleContext.Provider>
   );
