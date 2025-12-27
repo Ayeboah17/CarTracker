@@ -117,7 +117,7 @@ export default function IssueDetailScreen({ route, navigation }) {
                     accessoryLeft={<CheckCircle2 color="white" />}
                     onPress={() => setResolveModalVisible(true)}
                 >
-                    Mark as Resolved
+                    Complete Repair
                 </Button>
 
             </ScrollView>

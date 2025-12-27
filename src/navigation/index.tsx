@@ -27,7 +27,6 @@ const BottomTab = ({ navigation, state }) => (
     selectedIndex={state.index}
     onSelect={index => navigation.navigate(state.routeNames[index])}>
     <BottomNavigationTab title='GARAGE' icon={(props) => <Car {...props} />} />
-    <BottomNavigationTab title='MECHANIC' icon={(props) => <Sparkles {...props} />} />
     <BottomNavigationTab title='GUIDES' icon={(props) => <BookOpen {...props} />} />
   </BottomNavigation>
 );
@@ -35,7 +34,6 @@ const BottomTab = ({ navigation, state }) => (
 const TabNavigator = () => (
   <Navigator tabBar={props => <BottomTab {...props} />} screenOptions={{ headerShown: false }}>
     <Screen name='Garage' component={GarageScreen} />
-    <Screen name='Mechanic' component={MechanicScreen} />
     <Screen name='Guides' component={GuidesScreen} />
   </Navigator>
 );
@@ -53,6 +51,7 @@ export default function AppNavigation() {
       <Stack.Screen name="EditCar" component={EditCarScreen} />
       <Stack.Screen name='IssueDetail' component={IssueDetailScreen}/>
       <Stack.Screen name='ServiceDetail' component={ServiceDetailScreen}/>
+      <Stack.Screen name='Mechanic' component={MechanicScreen} />
     </Stack.Navigator>
   );
 }

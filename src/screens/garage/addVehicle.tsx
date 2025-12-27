@@ -103,7 +103,7 @@ export default function AddVehicleScreen({ navigation }) {
     const prompt = `For a ${form.year} ${form.make} ${form.model} ${trim} (Euro spec), list the standard features.
     Return ONLY a JSON object with:
     1. "standardFeatures": an array of strings listing standard equipment.
-    2. "commonMatches": an array of strings that EXACTLY match items from this list if they are standard: ${JSON.stringify(COMMON_FEATURES)}.
+    2. "commonMatches": an array of strings that match items from this list if they are standard: ${JSON.stringify(COMMON_FEATURES)}.
     `;
 
     const res = await callGemini(prompt, true);

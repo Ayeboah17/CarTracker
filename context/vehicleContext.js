@@ -19,7 +19,7 @@ export const VehicleProvider = ({ children }) => {
   }, [vehicles]);
 
   const addVehicle = (vehicle) => {
-    setVehicles(prev => [...prev, vehicle]);
+    setVehicles(prev => [...prev, { ...vehicle, customServices: [], chatHistory: [] }]);
   };
 
   const updateVehicle = (id, updates) => {
@@ -114,6 +114,43 @@ export const VehicleProvider = ({ children }) => {
       }));
   };
 
+  const addCustomService = (vehicleId, serviceName, interval) => {
+    setVehicles(prev => prev.map(v => {
+      if (v.id === vehicleId) {
+        const newService = { 
+            label: serviceName, 
+            key: serviceName.toLowerCase().replace(/\s+/g, '_'), 
+            interval: parseInt(interval) || 0
+        };
+        const updatedCustomServices = [...(v.customServices || []), newService];
+        
+        const updatedIntervals = {
+            ...(v.customIntervals || {}),
+            [newService.key]: newService.interval
+        };
+
+        return {
+          ...v,
+          customServices: updatedCustomServices,
+          customIntervals: updatedIntervals
+        };
+      }
+      return v;
+    }));
+  };
+
+  const addChatMessage = (vehicleId, message) => {
+    setVehicles(prev => prev.map(v => {
+      if (v.id === vehicleId) {
+        return {
+          ...v,
+          chatHistory: [...(v.chatHistory || []), message]
+        };
+      }
+      return v;
+    }));
+  };
+
   return (
     <VehicleContext.Provider value={{ 
         vehicles, 
@@ -124,7 +161,9 @@ export const VehicleProvider = ({ children }) => {
         deleteServiceLog, 
         addIssueLog, 
         deleteIssueLog, 
-        updateServiceInterval 
+        updateServiceInterval,
+        addCustomService,
+        addChatMessage
     }}>
       {children}
     </VehicleContext.Provider>
