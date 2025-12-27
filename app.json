@@ -2,7 +2,7 @@
   "expo": {
     "name": "CarTracker",
     "slug": "CarTracker",
-    "version": "1.0.9",
+    "version": "1.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "cartracker",
@@ -23,13 +23,16 @@
     },
     "web": {
       "output": "single",
-      
       "favicon": "./assets/images/favicon.png"
     },
-
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "24960294-8f67-4f2f-b58e-d480168b3bb1"
+      }
     }
   }
 }
