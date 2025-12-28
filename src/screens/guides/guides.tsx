@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { ScrollView, View, StyleSheet, TouchableOpacity, Linking, Alert } from 'react-native';
+import { ScrollView, View, StyleSheet, TouchableOpacity, Linking, Alert, Image } from 'react-native';
 import { Layout, Text, Card, TopNavigation, TopNavigationAction, Divider, Spinner, useTheme, Button, Modal, Input } from '@ui-kitten/components';
-import { ArrowLeft, Plus, FileText, DownloadCloud, BookOpen, Car, Wrench, Droplet, Activity, Hammer, Clock, Edit3 } from 'lucide-react-native';
+import { ArrowLeft, Plus, FileText, DownloadCloud, BookOpen, Car, Wrench, Droplet, Activity, Hammer, Clock, Edit3, ChevronDown } from 'lucide-react-native';
 import * as DocumentPicker from 'expo-document-picker';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useVehicles } from '@/context/vehicleContext';
-import { callGemini } from '@/src/AI/callGemini';
 import SimpleSelect from '@/components/ui/SimpleSelect';
-
+import { callGemini } from '@/src/AI/callGemini';
 
 export default function GuidesScreen({ route, navigation }) {
   const params = route.params || {};
@@ -45,7 +45,6 @@ export default function GuidesScreen({ route, navigation }) {
     setModalVisible(false);
     setLoading(true);
     
-    // Construct a specific prompt based on the request
     const prompt = `Create a repair/service guide for "${topic}" on a ${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.engine || ''}. 
     Return ONLY a JSON object with this structure: 
     {"title": "${topic}", "time": "Estimated Time", "difficulty": "Easy/Medium/Hard", "tools": ["Tool 1", "Tool 2"], "parts": ["Part 1", "Part 2"], "steps": ["Step 1", "Step 2"], "recommendations": ["Recommendation 1", "Recommendation 2"]}
@@ -58,7 +57,6 @@ export default function GuidesScreen({ route, navigation }) {
     if (res) {
         try {
             const parsed = JSON.parse(res);
-            // Ensure ID is unique
             const newGuide = { 
               id: Date.now().toString(), 
               image: "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=800&q=80", 
@@ -94,183 +92,178 @@ export default function GuidesScreen({ route, navigation }) {
     } catch (err) { Alert.alert("Error", "Could not pick file."); }
   };
 
-  const handleAddPdfGuide = async () => {
+  const handleAddGuide =  () => {
     if (!vehicle) {
       Alert.alert("No Vehicle", "Please select a vehicle first.");
       return;
-    }
-
-    try {
-      const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const file = result.assets[0];
-        
-        // Create a new guide entry specifically for this PDF
+    }  
         const newGuide = { 
           id: Date.now().toString(),
-          title: file.name.replace('.pdf', ''), // Use filename as title
+          title: 'New Guide', 
           time: 'N/A', 
           difficulty: 'Manual',
           tools: [],
           parts: [],
           steps: ['Please refer to the attached PDF manual.'],
           recommendations: [],
-          image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS93zIflD4JbyQQw3l7PGUM-clMCJ7sB4G9eA&s", // Generic manual image
-          pdfs: [{ name: file.name, uri: file.uri }] 
+          image: "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=800&q=80", 
+          pdfs: [] 
         };
 
         const updatedGuides = [newGuide, ...guides];
         setGuides(updatedGuides);
         updateVehicle(vehicle.id, { savedGuides: updatedGuides });
-        Alert.alert("Success", "PDF manual added as a new guide.");
-      }
-    } catch (err) { 
-      console.log(err);
-      Alert.alert("Error", "Could not pick file."); 
-    }
+        console.log(newGuide)
+
   };
 
   const renderBack = () => (
     navigation.canGoBack() ? <TopNavigationAction icon={<ArrowLeft color="black"/>} onPress={() => navigation.goBack()} /> : null
   );
   
-  // This button now triggers the PDF picker instead of the AI modal
-  const renderAdd = () => <TopNavigationAction icon={<Plus color={theme['color-primary-500']}/>} onPress={handleAddPdfGuide} />;
+  const renderAdd = () => <TopNavigationAction icon={<Plus color={theme['color-primary-500']}/>} onPress={handleAddGuide} />;
 
   const renderTitle = () => (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <Text category="h6">{vehicle ? `${vehicle.model} Guides` : 'Service Guides'}</Text>
+    <View>
+        <Text category="h6" style={{ fontWeight: 'bold' }}>Service Guides</Text>
+        {vehicle && <Text category="c2" appearance="hint">{vehicle.year} {vehicle.model}</Text>}
     </View>
   );
 
   return (
-    <Layout style={{ flex: 1 }}>
-      <TopNavigation title={renderTitle} alignment="center" accessoryLeft={renderBack} accessoryRight={renderAdd} />
-      <Divider />
+    <Layout style={{ flex: 1 }} level="2">
+      <TopNavigation 
+        title={renderTitle} 
+        alignment="center" 
+        accessoryLeft={renderBack} 
+        accessoryRight={renderAdd} 
+        style={{ backgroundColor: 'white' }}
+      />
       
-      {vehicles.length > 1 && (
-        <View style={styles.selectorContainer}>
-           <Text category="label" style={{ marginBottom: 4 }}>Active Vehicle:</Text>
-           <SimpleSelect 
-              value={selectedVehicleId}
-              options={vehicles.map(v => ({ value: v.id, label: `${v.year} ${v.make} ${v.model}` }))}
-              onSelect={setSelectedVehicleId}
-           />
-        </View>
-      )}
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        
+        {/* Vehicle Selector */}
+        {vehicles.length > 1 && (
+            <View style={styles.selectorWrapper}>
+                <SimpleSelect 
+                    value={selectedVehicleId}
+                    options={vehicles.map(v => ({ value: v.id, label: `${v.year} ${v.make} ${v.model}` }))}
+                    onSelect={setSelectedVehicleId}
+                />
+            </View>
+        )}
 
-      {/* Quick Add Buttons */}
-      {vehicle && !loading && (
-        <View style={styles.quickAddContainer}>
-            <Text category="s2" style={{marginBottom: 8, marginLeft: 4, color: theme['text-hint-color']}}>Quick Generate:</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingLeft: 4}}>
-                <Button 
-                    size="small" 
-                    status="info" 
-                    appearance="outline" 
-                    style={styles.quickBtn} 
-                    accessoryLeft={<Droplet size={14} color={theme['color-info-500']} />}
-                    onPress={() => generateGuide("Oil Change")}
-                >
-                    Oil Change
-                </Button>
-                <Button 
-                    size="small" 
-                    status="warning" 
-                    appearance="outline" 
-                    style={styles.quickBtn} 
-                    accessoryLeft={<Wrench size={14} color={theme['color-warning-500']} />}
-                    onPress={() => generateGuide("Brake Service")}
-                >
-                    Brake Service
-                </Button>
-                <Button 
-                    size="small" 
-                    status="success" 
-                    appearance="outline" 
-                    style={styles.quickBtn} 
-                    accessoryLeft={<Activity size={14} color={theme['color-success-500']} />}
-                    onPress={() => generateGuide("General Inspection")}
-                >
-                    Inspection
-                </Button>
+        {/* Quick Generate Header */}
+        {vehicle && !loading && (
+            <View style={styles.quickActionsSection}>
+                <Text category="h6" style={styles.sectionTitle}>Quick Generate</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, paddingHorizontal: 20 }}>
+                    <TouchableOpacity style={[styles.quickChip, { backgroundColor: '#E3F2FD' }]} onPress={() => generateGuide("Oil Change")}>
+                        <Droplet size={16} color="#2196F3" />
+                        <Text category="s2" style={{ marginLeft: 8, color: '#1565C0' }}>Oil Change</Text>
+                    </TouchableOpacity>
+                    
+                    <TouchableOpacity style={[styles.quickChip, { backgroundColor: '#FFF3E0' }]} onPress={() => generateGuide("Brake Service")}>
+                        <Wrench size={16} color="#FF9800" />
+                        <Text category="s2" style={{ marginLeft: 8, color: '#EF6C00' }}>Brakes</Text>
+                    </TouchableOpacity>
 
-                <Button 
-                    size="small" 
-                    status="info" 
-                    appearance="outline" 
-                    style={styles.quickBtn} 
-                    accessoryLeft={<Edit3 size={14} color={theme['color-info-500']} />}
-                    onPress={() => setModalVisible(true)}
-                >
-                    Add Custom
-                </Button>
-            </ScrollView>
-        </View>
-      )}
+                    <TouchableOpacity style={[styles.quickChip, { backgroundColor: '#E8F5E9' }]} onPress={() => generateGuide("General Inspection")}>
+                        <Activity size={16} color="#4CAF50" />
+                        <Text category="s2" style={{ marginLeft: 8, color: '#2E7D32' }}>Inspection</Text>
+                    </TouchableOpacity>
 
-      <ScrollView contentContainerStyle={{ padding: 16 }}>
+                    <TouchableOpacity style={[styles.quickChip, { backgroundColor: '#F3E5F5', marginRight: 24 }]} onPress={() => setModalVisible(true)}>
+                        <Edit3 size={16} color="#9C27B0" />
+                        <Text category="s2" style={{ marginLeft: 8, color: '#7B1FA2' }}>Custom</Text>
+                    </TouchableOpacity>
+                </ScrollView>
+            </View>
+        )}
+
+        {/* Guides List */}
+        <Text category="h6" style={[styles.sectionTitle, { marginTop: 24 }]}>Your Library</Text>
+
         {loading && (
-            <Card disabled style={{marginBottom: 16}}>
-                <View style={{alignItems:'center', padding: 20}}>
-                    <Spinner size='giant'/>
-                    <Text category="h6" style={{marginTop:16}}>Generating Guide...</Text>
-                    <Text appearance="hint">Consulting manuals for {vehicle?.model}...</Text>
-                </View>
-            </Card>
+            <View style={styles.loadingCard}>
+                <Spinner size='large' />
+                <Text category="s1" style={{ marginTop: 16 }}>Generating Guide...</Text>
+                <Text appearance="hint">AI is analyzing service manuals.</Text>
+            </View>
         )}
         
         {!vehicle && (
-           <View style={{ alignItems: 'center', marginTop: 40 }}>
-             <Car size={48} color={theme['text-hint-color']} />
-             <Text appearance="hint" style={{ marginTop: 16 }}>No vehicles found.</Text>
+           <View style={styles.emptyState}>
+             <Car size={64} color="#C5CEE0" />
+             <Text category="s1" style={{ marginTop: 16, color: '#8F9BB3' }}>No vehicle selected.</Text>
              <Button size="small" style={{ marginTop: 16 }} onPress={() => navigation.navigate('AddVehicle')}>Add Vehicle</Button>
            </View>
         )}
 
         {vehicle && guides.length === 0 && !loading && (
-          <View style={{ alignItems: 'center', marginTop: 40 }}>
-            <BookOpen size={48} color={theme['text-hint-color']} />
-            <Text appearance="hint" style={{ marginTop: 16 }}>No guides saved yet.</Text>
-            <Text appearance="hint">Use the buttons above to generate one.</Text>
+          <View style={styles.emptyState}>
+            <BookOpen size={64} color="#C5CEE0" />
+            <Text category="s1" style={{ marginTop: 16, color: '#8F9BB3' }}>Library is empty.</Text>
+            <Text appearance="hint">Generate a guide or upload a PDF to start.</Text>
           </View>
         )}
 
         {guides.map(guide => (
-          <Card key={guide.id} style={styles.card} onPress={() => navigation.navigate('GuideDetail', { guide })}>
-            <View>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <View style={{ flex: 1, marginRight: 8 }}>
-                  <Text category="h6">{guide.title}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-                    <Clock size={12} color={theme['text-hint-color']} />
-                    <Text category="c1" appearance="hint" style={{ marginLeft: 4, marginRight: 12 }}>{guide.time}</Text>
-                    <Hammer size={12} color={theme['text-hint-color']} />
-                    <Text category="c1" appearance="hint" style={{ marginLeft: 4 }}>{guide.difficulty}</Text>
-                  </View>
+          <TouchableOpacity 
+            key={guide.id} 
+            activeOpacity={0.9} 
+            onPress={() => navigation.navigate('GuideDetail', { guide })}
+            style={styles.guideCardContainer}
+          >
+            <Layout style={styles.guideCard}>
+                <Image source={{ uri: guide.image }} style={styles.guideImage} />
+                <LinearGradient
+                  colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.8)']}
+                  style={styles.guideOverlay}
+                />
+                
+                <View style={styles.guideHeader}>
+                    <View style={styles.difficultyBadge}>
+                        <Hammer size={12} color="black" />
+                        <Text category="c2" style={{ fontWeight: 'bold', marginLeft: 4 }}>{guide.difficulty || 'Manual'}</Text>
+                    </View>
                 </View>
-                <Button 
-                  size="tiny" 
-                  appearance="ghost" 
-                  accessoryLeft={<FileText size={16}/>}
-                  onPress={() => handleAddPdf(guide.id)}
-                >
-                  PDF
-                </Button>
-              </View>
-              
-              {guide.pdfs && guide.pdfs.length > 0 && (
-                <View style={{ marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {guide.pdfs.map((pdf, idx) => (
+
+                <View style={styles.guideContent}>
+                    <Text category="h6" style={{ color: 'white', marginBottom: 4 }}>{guide.title}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            <Clock size={14} color="rgba(255,255,255,0.8)" />
+                            <Text category="c1" style={{ color: 'rgba(255,255,255,0.8)', marginLeft: 6 }}>{guide.time || 'N/A'}</Text>
+                        </View>
+                        
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            {guide.pdfs && guide.pdfs.length > 0 && (
+                                <View style={styles.miniPdfBadge}>
+                                    <FileText size={10} color="white" />
+                                    <Text category="c2" style={{ color: 'white', marginLeft: 4 }}>PDF</Text>
+                                </View>
+                            )}
+                            <TouchableOpacity style={styles.addPdfBtn} onPress={() => handleAddPdf(guide.id)}>
+                                <Plus size={16} color="white" />
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </View>
+            </Layout>
+            
+            {/* Expanded PDF List if available */}
+            {guide.pdfs && guide.pdfs.length > 0 && (
+                <Layout level="2" style={styles.pdfFooter}>
+                    {guide.pdfs.map((pdf, idx) => (
                     <TouchableOpacity key={idx} onPress={() => Linking.openURL(pdf.uri)} style={styles.pdfChip}>
-                      <DownloadCloud size={12} color="gray" />
-                      <Text category="c2" style={{ marginLeft: 4 }}>{pdf.name}</Text>
+                        <DownloadCloud size={12} color={theme['color-primary-600']} />
+                        <Text category="c2" style={{ marginLeft: 4, color: theme['color-primary-700'], flex: 1 }} numberOfLines={1}>{pdf.name}</Text>
                     </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-            </View>
-          </Card>
+                    ))}
+                </Layout>
+            )}
+          </TouchableOpacity>
         ))}
       </ScrollView>
 
@@ -281,16 +274,17 @@ export default function GuidesScreen({ route, navigation }) {
         onBackdropPress={() => setModalVisible(false)}
         style={{ width: '85%' }}
       >
-        <Card disabled={true}>
-          <Text category="h6" style={{ marginBottom: 16 }}>Generate Custom Guide</Text>
+        <Card disabled={true} style={styles.modalCard}>
+          <Text category="h5" style={{ marginBottom: 16 }}>New Guide Topic</Text>
           <Input 
             placeholder="e.g. Replace Headlight Bulb" 
             value={customTopic}
             onChangeText={setCustomTopic}
-            style={{ marginBottom: 16 }}
+            style={{ marginBottom: 24 }}
+            size='large'
           />
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 12 }}>
-            <Button appearance="ghost" onPress={() => setModalVisible(false)}>Cancel</Button>
+            <Button appearance="ghost" status="basic" onPress={() => setModalVisible(false)}>Cancel</Button>
             <Button onPress={() => generateGuide(customTopic)}>Generate</Button>
           </View>
         </Card>
@@ -300,10 +294,34 @@ export default function GuidesScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginBottom: 16, borderRadius: 12, borderWidth: 0, elevation: 2 },
-  selectorContainer: { paddingHorizontal: 16, paddingTop: 16 },
-  quickAddContainer: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  quickBtn: { marginRight: 8, borderRadius: 20 },
-  pdfChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F7F9FC', padding: 6, borderRadius: 4, borderWidth: 1, borderColor: '#E4E9F2' },
+  content: { padding: 20, paddingBottom: 100 },
+  selectorWrapper: { marginBottom: 24 },
+  sectionTitle: { marginBottom: 12, fontWeight: '700', color: '#222B45' },
+  
+  // Quick Actions
+  quickActionsSection: { marginBottom: 8 },
+  quickChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, marginRight: 12 },
+  
+  // States
+  loadingCard: { backgroundColor: 'white', borderRadius: 16, padding: 32, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
+  emptyState: { alignItems: 'center', justifyContent: 'center', marginTop: 60 },
+  
+  // Guide Card
+  guideCardContainer: { marginBottom: 20, borderRadius: 16, backgroundColor: 'transparent', shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 3 },
+  guideCard: { height: 180, justifyContent: 'space-between', borderRadius: 16, overflow: 'hidden' },
+  guideImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  guideOverlay: { ...StyleSheet.absoluteFillObject },
+  guideHeader: { flexDirection: 'row', justifyContent: 'flex-end', padding: 12 },
+  difficultyBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.9)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  guideContent: { padding: 16 },
+  
+  miniPdfBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, marginRight: 8 },
+  addPdfBtn: { backgroundColor: 'rgba(255,255,255,0.2)', padding: 4, borderRadius: 12 },
+  
+  pdfFooter: { padding: 12, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pdfChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#EEF2FF', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: '#C7D2FE', maxWidth: '48%' },
+
+  // Modal
+  modalCard: { borderRadius: 16, padding: 8 },
   backdrop: { backgroundColor: 'rgba(0, 0, 0, 0.5)' },
 });

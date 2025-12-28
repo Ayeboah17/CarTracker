@@ -23,14 +23,7 @@ export default function MechanicScreen({ route, navigation }) {
     if (vehicle?.chatHistory) {
       setMessages(vehicle.chatHistory);
     }
-    const vehicleContext = vehicle 
-      ? `Car: ${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.engine}.
-       Features: ${vehicle.features?.join(', ') || 'None'}.
-       Current Issues: ${vehicle.issueLogs.map((log)=>(`notes/symptoms: ${log.notes}, estimated cost: ${log.cost} czk, at around ${log.mileage} km;  `))}
-      Service History: ${vehicle.logs.map((log)=>(`type: ${log.type}, notes/symptoms: ${log.notes}, estimated cost: ${log.cost} czk, at around ${log.mileage} km`))}`
-      : "";
 
-        console.log(vehicleContext)
   }, [vehicle]);
 
   const handleSend = async () => {
@@ -46,8 +39,8 @@ export default function MechanicScreen({ route, navigation }) {
     const vehicleContext = vehicle 
       ? `[Car: ${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.engine}.
        Features: ${vehicle.features?.join(', ') || 'None'}.
-       Current Issues: ${vehicle.issueLogs.map((log)=>(`notes/symptoms: ${log.notes}, estimated cost: ${log.cost} czk, at around ${log.mileage} km`))}
-      Service History: ${vehicle.logs.map((log)=>(`type: ${log.type}, notes/symptoms: ${log.notes}, estimated cost: ${log.cost} czk, at around ${log.mileage} km`))}]`
+       Current Issues: ${vehicle.issueLogs?.map((log)=>(`notes/symptoms: ${log.notes}, estimated cost: ${log.cost} czk, at around ${log.mileage} km`))}
+      Service History: ${vehicle.logs?.map((log)=>(`type: ${log.type}, notes/symptoms: ${log.notes}, estimated cost: ${log.cost} czk, at around ${log.mileage} km`))}]`
       : "";
     
     const recentHistory = messages.slice(-3).map(m => `${m.role === 'user' ? 'User' : 'Mechanic'}: ${m.text}`).join('\n');

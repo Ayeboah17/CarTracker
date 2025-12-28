@@ -151,14 +151,6 @@ export default function AddVehicleScreen({ navigation }) {
     
     // Background enrichment
     const issuePrompt = `Identify 3 common technical issues for a ${newVehicle.year} ${newVehicle.make} ${newVehicle.model} ${newVehicle.engine}at around ${newVehicle.mileage} km and the cost to fix in euros. JSON array: [{"title": "...", "symptoms": "...", "fix": "..."}]`;
-    callGemini(issuePrompt, true).then(res => {
-        if(res) {
-            try {
-                const issues = JSON.parse(res);
-                updateVehicle(newVehicleId, { commonIssues: issues });
-            } catch(e) {}
-        }
-    });
 
     navigation.goBack();
   };

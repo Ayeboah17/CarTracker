@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, Image, StyleSheet, ScrollView } from 'react-native';
-import { Layout, Text, Button, Card, useTheme } from '@ui-kitten/components';
-import { Plus, Settings, ChevronRight, Gauge } from 'lucide-react-native';
+import { View, Image, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { Layout, Text, Button, useTheme, Avatar } from '@ui-kitten/components';
+import { Plus, Settings, ChevronRight, Gauge, Car as CarIcon } from 'lucide-react-native';
 import { useVehicles } from '@/context/vehicleContext';
 
 export default function GarageScreen({ navigation }) {
@@ -9,74 +9,115 @@ export default function GarageScreen({ navigation }) {
   const theme = useTheme();
 
   return (
-    <Layout style={styles.container}>
+    <Layout style={styles.container} level="2">
+      {/* Modern Header */}
       <View style={styles.header}>
         <View>
-          <Text category="h3">My Garage</Text>
-          <Text category="s1" appearance="hint">{vehicles.length} Vehicles • EU Spec</Text>
+          <Text category="h2" style={styles.headerTitle}>My Garage</Text>
+          <Text category="s1" appearance="hint">{vehicles.length} Vehicles • Active</Text>
         </View>
-        <Button 
-          appearance="ghost" 
-          accessoryLeft={<Settings color={theme['text-basic-color']} />} 
-        />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {vehicles.length === 0 ? (
-          <Layout level="2" style={styles.emptyState}>
-            <Text category="h6" style={{ marginTop: 16 }}>No Vehicles</Text>
-            <Text appearance="hint">Add a car to get started.</Text>
+          <View style={styles.emptyContainer}>
+            <View style={[styles.emptyCircle, { backgroundColor: theme['color-basic-300'] }]}>
+                <CarIcon size={64} color="white" />
+            </View>
+            <Text category="h6" style={{ marginTop: 24 }}>Your garage is empty</Text>
+            <Text appearance="hint" style={{ textAlign: 'center', marginTop: 8, marginBottom: 32 }}>
+                Add your first vehicle to start tracking services, expenses, and health.
+            </Text>
             <Button 
-              style={{ marginTop: 24 }} 
+              size="giant"
               accessoryLeft={<Plus color="white" />}
               onPress={() => navigation.navigate('AddVehicle')}
+              style={styles.mainAddBtn}
+              
             >
               Add Vehicle
             </Button>
-          </Layout>
+          </View>
         ) : (
           vehicles.map(vehicle => (
-            <Card 
+            <TouchableOpacity 
               key={vehicle.id} 
-              style={styles.card}
+              activeOpacity={0.9}
               onPress={() => navigation.navigate('CarDashboard', { vehicleId: vehicle.id })}
+              style={styles.cardContainer}
             >
-              <View style={styles.cardRow}>
+              <Layout style={styles.card}>
                 <Image source={{ uri: vehicle.image }} style={styles.cardImage} />
-                <View style={{ flex: 1 }}>
-                  <Text category="h6">{vehicle.year} {vehicle.make} {vehicle.model}</Text>
-                  <Text category="s2" appearance="hint">{vehicle.trim} • {vehicle.engine}</Text>
-                  <View style={styles.badgeRow}>
-                    <Gauge size={14} color={theme['color-primary-500']} />
-                    <Text category="c1" style={{ marginLeft: 4 }}>{vehicle.mileage.toLocaleString()} km</Text>
-                  </View>
+                
+                <View style={styles.cardOverlay} />
+                
+                <View style={styles.cardContent}>
+                    <View style={styles.cardTop}>
+                        <View style={styles.trimChip}>
+                            <Text category="c2" style={{ fontWeight: 'bold' }}>{vehicle.year}</Text>
+                        </View>
+                        {vehicle.trim ? (
+                            <View style={styles.trimChip}>
+                                <Text category="c2" style={{ fontWeight: 'bold' }}>{vehicle.trim}</Text>
+                            </View>
+                        ) : null}
+                    </View>
+
+                    <View>
+                        <Text category="h4" style={{ color: 'white' }}>{vehicle.make}</Text>
+                        <Text category="h5" style={{ color: 'white', fontWeight: '300' }}>{vehicle.model}</Text>
+                    </View>
+
+                    <View style={styles.cardBottom}>
+                        <View style={styles.mileageContainer}>
+                            <Gauge size={16} color="white" />
+                            <Text category="s2" style={{ color: 'white', marginLeft: 6 }}>
+                                {vehicle.mileage.toLocaleString()} km
+                            </Text>
+                        </View>
+                        <View style={styles.arrowBtn}>
+                            <ChevronRight size={20} color="black" />
+                        </View>
+                    </View>
                 </View>
-                <ChevronRight size={24} color={theme['color-basic-400']} />
-              </View>
-            </Card>
+              </Layout>
+            </TouchableOpacity>
           ))
         )}
       </ScrollView>
       
       {vehicles.length > 0 && (
-        <Button 
-          style={styles.fab} 
-          accessoryLeft={<Plus color="white" />}
-          onPress={() => navigation.navigate('AddVehicle')}
-        />
+        <TouchableOpacity 
+            style={[styles.fab, { backgroundColor: theme['color-primary-500'] }]}
+            onPress={() => navigation.navigate('AddVehicle')}
+        >
+            <Plus color="white" size={32} />
+        </TouchableOpacity>
       )}
     </Layout>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 24, paddingTop: 60 },
-  content: { padding: 16 },
-  emptyState: { padding: 40, borderRadius: 16, alignItems: 'center', marginTop: 40 },
-  card: { marginBottom: 16, borderRadius: 16, borderWidth: 0, elevation: 3 },
-  cardRow: { flexDirection: 'row', alignItems: 'center' },
-  cardImage: { width: 70, height: 70, borderRadius: 12, marginRight: 16, backgroundColor: '#eee' },
-  badgeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
-  fab: { position: 'absolute', bottom: 24, right: 24, borderRadius: 30, width: 60, height: 60, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 4.65, elevation: 8 },
+  container: { flex: 1, borderBottomLeftRadius: 24, borderBottomRightRadius:24, },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 20, backgroundColor: 'white', borderBottomRightRadius: 30, borderBottomLeftRadius: 30, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 5, zIndex: 10 },
+  headerTitle: { fontWeight: '900' },
+  settingsBtn: { padding: 12, borderRadius: 16, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
+  content: { padding: 20, paddingBottom: 100 },
+  emptyContainer: { alignItems: 'center', justifyContent: 'center', marginTop: 60, padding: 32 },
+  emptyCircle: { width: 120, height: 120, borderRadius: 60, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  mainAddBtn: { borderRadius: 30, paddingHorizontal: 32,  },
+  
+  cardContainer: { marginBottom: 24, shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.15, shadowRadius: 12, elevation: 8 },
+  card: { borderRadius: 24, height: 220, overflow: 'hidden', backgroundColor: 'black' },
+  cardImage: { width: '100%', height: '100%', position: 'absolute' },
+  cardOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)' },
+  cardContent: { flex: 1, padding: 24, justifyContent: 'space-between' },
+  cardTop: { flexDirection: 'row', gap: 8 },
+  trimChip: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  cardBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  mileageContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.5)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20 },
+  arrowBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' },
+  
+  fab: { position: 'absolute', bottom: 32, right: 32, width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 4.65, elevation: 8 },
 });

@@ -14,7 +14,7 @@ export default function App() {
   return (
     <VehicleProvider>
       <ApplicationProvider {...eva} theme={eva.light}>
-        <SafeAreaProvider style={{flex:1, height: '100%', overflow: 'hidden', marginBottom:30, marginTop:30 }}>
+        <SafeAreaProvider style={{flex:1, height: '100%', overflow: 'hidden', paddingBottom:20, paddingTop:30 }}>
           <StatusBar animated />
           {/* NavigationContainer must wrap the top-level Navigator */}
     <NavigationContainer>
