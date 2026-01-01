@@ -1,50 +1,102 @@
-# Welcome to your Expo app 👋
+Vehicle Maintenance Tracker & AI Mechanic
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A modern, React Native Expo application designed to help car owners track maintenance, diagnose issues with AI, and manage service history.
 
-## Get started
+ Features (Completed)
 
-1. Install dependencies
+ Garage & Vehicle Management
 
-   ```bash
-   npm install
-   ```
+[x] Add Vehicles: Input details like Year, Make, Model, Trim, Engine, and initial mileage.
 
-2. Start the app
+[x] Smart Auto-Fill: Uses AI to automatically detect available engines, trims, and standard features for the specific car model.
 
-   ```bash
-   npx expo start
-   ```
+[x] Edit Vehicle: Update mileage and manage specific features.
 
-In the output, you'll find options to open the app in a
+[x] Delete Vehicle: Remove a car and all its associated data from the garage.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+ Service & Maintenance
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+[x] Service Logging: Record maintenance events (Oil Change, Brakes, etc.) with date, cost, mileage, and notes.
 
-## Get a fresh project
+[x] Service Health Monitor: Visual progress bars showing remaining mileage for critical service items (Oil, Timing Belt, etc.).
 
-When you're ready, run:
+[x] Customizable Intervals: Adjust the km interval for specific services to match your car's schedule.
 
-```bash
-npm run reset-project
-```
+[x] Service History: View a chronological timeline of all performed maintenance.
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+[x] Detail View: Inspect specific service logs and delete them if necessary.
 
-## Learn more
+ Issue Tracking
 
-To learn more about developing your project with Expo, look at the following resources:
+[x] Log Issues: Record current faults or symptoms (e.g., "Engine Noise", "Vibration").
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+[x] Common Faults Scanner: AI automatically scans for known issues specific to your car model/year and lists symptoms + fixes.
 
-## Join the community
+[x] Issue Resolution: Mark an issue as "Resolved" to automatically convert it into a Service Log with a cost and final notes.
 
-Join our community of developers creating universal apps.
+ AI Features
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+[x] AI Mechanic Chat: Context-aware chat interface. The AI knows your specific car details, features, and recent history to provide tailored advice.
+
+[x] Guide Generator: Generate step-by-step repair guides for any topic (e.g., "Replace Alternator") specifically for your car model.
+
+[x] Tutorials: "How-to" popups for specific vehicle features (e.g., "How to use Adaptive Cruise Control").
+
+ Guide Library
+
+[x] Save Guides: Keep generated guides for offline reference.
+
+[x] PDF Attachments: Upload and attach PDF manuals or schematics to specific guides.
+
+[x] Editing: Fully editable guides—modify steps, required tools, parts, and recommendations.
+
+Data
+
+[x] Local Persistence: All data is saved locally to the device using AsyncStorage.
+
+Planned Features ( No order)
+
+[ ] OBDII Support
+
+[ ] Bluetooth OBD Adapter connection for real-time diagnostics.
+
+[ ] Note: USB OBD support considered but deemed low priority due to complexity.
+
+[ ] Mileage Tracking
+
+[ ] Automatic mileage updates via GPS tracking.
+
+[ ] Sync mileage directly from OBDII dongle.
+
+[ ] Fuel Economy
+
+[ ] Fuel log entries (Liters/Gallons, Price).
+
+[ ] Automatic MPG / L/100km calculation and charts.
+
+[ ] Data Management
+
+[ ] Profile Importer/Exporter: Backup your garage data to a JSON file to transfer between devices.
+
+[ ] Cloud Accounts: Sync data across multiple devices.
+
+[ ] Reminders
+
+[ ] Push notifications for upcoming service due dates or mileage thresholds.
+
+[ ] Expanded File Support
+
+[ ] Support for attaching images and other file types to guides (beyond just PDFs).
+
+[ ] 
+
+
+Tech Stack
+
+Framework: React Native (Expo)
+
+UI Library: UI Kitten (Eva Design System)
+
+Icons: Lucide React Native
+
+AI: Google Gemini Flash 2.5 (For now)

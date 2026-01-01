@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { ScrollView, View, StyleSheet, Alert, TouchableOpacity } from 'react-native';
-import { Layout, Text, Button, Input, TopNavigation, TopNavigationAction, Divider, Spinner, useTheme, Card, Modal } from '@ui-kitten/components';
+import { ScrollView, View, StyleSheet, Alert, TouchableOpacity, Modal } from 'react-native';
+import { Layout, Text, Button, Input, TopNavigation, TopNavigationAction, Divider, Spinner, useTheme, Card } from '@ui-kitten/components';
 import { ArrowLeft, CheckSquare } from 'lucide-react-native';
 import { useVehicles } from '@/context/vehicleContext';
 import { callGemini } from '@/src/AI/callGemini';
 import SimpleSelect from '@/components/ui/SimpleSelect';
+import LoadingModal from '@/components/ui/loadingModal';
 
 
 const COMMON_FEATURES = [
@@ -230,7 +231,7 @@ export default function AddVehicleScreen({ navigation }) {
         <Button style={{ marginTop: 24 }} onPress={handleAdd}>Save Vehicle</Button>
       </ScrollView>
 
-      <Modal visible={loadingModalVisible} backdropStyle={{ backgroundColor: 'rgba(0,0,0,0.5)' }} style={{ width: '80%', zIndex:1000 }}>
+      <Modal visible={loadingModalVisible} backdropColor={'rgba(0,0,0,0.5)' } style={{ width: '80%', zIndex:1000 }}>
         <Card disabled={true}>
           <View style={{ alignItems: 'center', padding: 16 }}>
             <Spinner size='large'/>
@@ -238,6 +239,9 @@ export default function AddVehicleScreen({ navigation }) {
           </View>
         </Card>
       </Modal>
+
+      <LoadingModal visible={loadingModalVisible} message={loadingMessage} />
+      
     </Layout>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
-import { Text, Card, Modal, useTheme } from '@ui-kitten/components';
+import { View, ScrollView, StyleSheet, TouchableOpacity, Modal } from 'react-native';
+import { Text, Card, useTheme } from '@ui-kitten/components';
 import { ChevronDown } from 'lucide-react-native';
 
 export default function SimpleSelect({ label, value, options, onSelect }) {
@@ -26,7 +26,7 @@ export default function SimpleSelect({ label, value, options, onSelect }) {
 
       <Modal
         visible={visible}
-        backdropStyle={styles.backdrop}
+        backdropColor={'rgba(0, 0, 0, 0.5)'}
         onBackdropPress={() => setVisible(false)}
         style={styles.modal}
       >
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     borderRadius: 8, 
     borderWidth: 1 
   },
-  modal: { width: '85%' },
+  modal: { width: '85%', height:"30%", },
   card: { borderRadius: 16, padding: 8 },
   backdrop: { backgroundColor: 'rgba(0, 0, 0, 0.5)' },
   optionItem: { 
