@@ -2,9 +2,9 @@ Vehicle Maintenance Tracker & AI Mechanic
 
 A modern, React Native Expo application designed to help car owners track maintenance, diagnose issues with AI, and manage service history.
 
- Features (Completed)
+ Features (Completed):
 
- Garage & Vehicle Management
+ Garage & Vehicle Management:
 
 [x] Add Vehicles: Input details like Year, Make, Model, Trim, Engine, and initial mileage.
 
@@ -14,7 +14,7 @@ A modern, React Native Expo application designed to help car owners track mainte
 
 [x] Delete Vehicle: Remove a car and all its associated data from the garage.
 
- Service & Maintenance
+ Service & Maintenance:
 
 [x] Service Logging: Record maintenance events (Oil Change, Brakes, etc.) with date, cost, mileage, and notes.
 
@@ -26,7 +26,7 @@ A modern, React Native Expo application designed to help car owners track mainte
 
 [x] Detail View: Inspect specific service logs and delete them if necessary.
 
- Issue Tracking
+ Issue Tracking:
 
 [x] Log Issues: Record current faults or symptoms (e.g., "Engine Noise", "Vibration").
 
@@ -34,7 +34,7 @@ A modern, React Native Expo application designed to help car owners track mainte
 
 [x] Issue Resolution: Mark an issue as "Resolved" to automatically convert it into a Service Log with a cost and final notes.
 
- AI Features
+ AI Features:
 
 [x] AI Mechanic Chat: Context-aware chat interface. The AI knows your specific car details, features, and recent history to provide tailored advice.
 
@@ -50,7 +50,7 @@ A modern, React Native Expo application designed to help car owners track mainte
 
 [x] Editing: Fully editable guides—modify steps, required tools, parts, and recommendations.
 
-Data
+Data:
 
 [x] Local Persistence: All data is saved locally to the device using AsyncStorage.
 
@@ -91,7 +91,7 @@ Planned Features ( No order)
 [ ] 
 
 
-Tech Stack
+Tech Stack:
 
 Framework: React Native (Expo)
 
