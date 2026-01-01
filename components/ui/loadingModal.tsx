@@ -14,3 +14,5 @@ export default function LoadingModal({ visible, message }) {
                 </Card>
               </Modal>
     )
+
+}
