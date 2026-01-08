@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ScrollView, View, StyleSheet, TouchableOpacity, Linking, Alert, Image } from 'react-native';
+import { ScrollView, View, StyleSheet, TouchableOpacity, Linking, Alert, Image, Platform } from 'react-native';
 import { Layout, Text, Card, TopNavigation, TopNavigationAction, Divider, Spinner, useTheme, Button, Modal, Input } from '@ui-kitten/components';
 import { ArrowLeft, Plus, FileText, DownloadCloud, BookOpen, Car, Wrench, Droplet, Activity, Hammer, Clock, Edit3, ChevronDown } from 'lucide-react-native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useVehicles } from '@/context/vehicleContext';
 import SimpleSelect from '@/components/ui/SimpleSelect';
 import { callGemini } from '@/src/AI/callGemini';
+import WebSimpleSelect from '@/components/ui/WebSimpleSelect';
 
 export default function GuidesScreen({ route, navigation }) {
   const params = route.params || {};
@@ -145,11 +146,16 @@ export default function GuidesScreen({ route, navigation }) {
         {/* Vehicle Selector */}
         {vehicles.length > 1 && (
             <View style={styles.selectorWrapper}>
-                <SimpleSelect 
+                {Platform.OS === 'ios' || 'android'? <SimpleSelect 
                     value={selectedVehicleId}
                     options={vehicles.map(v => ({ value: v.id, label: `${v.year} ${v.make} ${v.model}` }))}
                     onSelect={setSelectedVehicleId}
                 />
+              :<WebSimpleSelect 
+                    value={selectedVehicleId}
+                    options={vehicles.map(v => ({ value: v.id, label: `${v.year} ${v.make} ${v.model}` }))}
+                    onSelect={setSelectedVehicleId}
+              />}
             </View>
         )}
 

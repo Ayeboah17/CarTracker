@@ -11,6 +11,7 @@
     "lint": "expo lint"
   },
   "dependencies": {
+    "@byetool/json-exporter": "^1.0.1",
     "@eva-design/eva": "^2.2.0",
     "@expo/vector-icons": "^15.0.3",
     "@google/genai": "^1.34.0",

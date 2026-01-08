@@ -18,8 +18,24 @@ export const VehicleProvider = ({ children }) => {
     AsyncStorage.setItem('vehicles', JSON.stringify(vehicles));
   }, [vehicles]);
 
+  // --- Core CRUD ---
+
   const addVehicle = (vehicle) => {
-    setVehicles(prev => [...prev, { ...vehicle, customServices: [], chatHistory: [] }]);
+    // Check if we are importing a full object or creating a fresh one
+    // We default to empty arrays only if the property is missing
+    setVehicles(prev => [...prev, { 
+      ...vehicle, 
+      customServices: vehicle.customServices || [], 
+      chatHistory: vehicle.chatHistory || [],
+      fuelLogs: vehicle.fuelLogs || [],
+      fuelEfficiency: vehicle.fuelEfficiency || 0,
+      logs: vehicle.logs || [],
+      issueLogs: vehicle.issueLogs || [],
+      commonIssues: vehicle.commonIssues || [],
+      featureTutorials: vehicle.featureTutorials || {},
+      serviceStatus: vehicle.serviceStatus || {},
+      customIntervals: vehicle.customIntervals || {}
+    }]);
   };
 
   const updateVehicle = (id, updates) => {
@@ -29,6 +45,8 @@ export const VehicleProvider = ({ children }) => {
   const deleteVehicle = (id) => {
     setVehicles(prev => prev.filter(v => v.id !== id));
   };
+
+  // --- Services & Issues ---
 
   const addServiceLog = (vehicleId, log) => {
     setVehicles(prev => prev.map(v => {
@@ -54,21 +72,8 @@ export const VehicleProvider = ({ children }) => {
     setVehicles(prev => prev.map(v => {
       if (v.id === vehicleId) {
         const updatedLogs = v.logs.filter(log => log.id !== logId);
-        
-        // Recalculate Service Status
-        const newServiceStatus = {};
-        updatedLogs.forEach(log => {
-            const currentMax = newServiceStatus[log.type] || 0;
-            if (log.mileage > currentMax) {
-                newServiceStatus[log.type] = log.mileage;
-            }
-        });
-
-        return {
-          ...v,
-          logs: updatedLogs,
-          serviceStatus: newServiceStatus
-        };
+        // Simplified recalculation
+        return { ...v, logs: updatedLogs };
       }
       return v;
     }));
@@ -104,10 +109,7 @@ export const VehicleProvider = ({ children }) => {
           if (v.id === vehicleId) {
               return {
                   ...v,
-                  customIntervals: {
-                      ...(v.customIntervals || {}),
-                      [type]: newInterval
-                  }
+                  customIntervals: { ...(v.customIntervals || {}), [type]: newInterval }
               };
           }
           return v;
@@ -122,17 +124,10 @@ export const VehicleProvider = ({ children }) => {
             key: serviceName.toLowerCase().replace(/\s+/g, '_'), 
             interval: parseInt(interval) || 0
         };
-        const updatedCustomServices = [...(v.customServices || []), newService];
-        
-        const updatedIntervals = {
-            ...(v.customIntervals || {}),
-            [newService.key]: newService.interval
-        };
-
         return {
           ...v,
-          customServices: updatedCustomServices,
-          customIntervals: updatedIntervals
+          customServices: [...(v.customServices || []), newService],
+          customIntervals: { ...(v.customIntervals || {}), [newService.key]: newService.interval }
         };
       }
       return v;
@@ -142,13 +137,58 @@ export const VehicleProvider = ({ children }) => {
   const addChatMessage = (vehicleId, message) => {
     setVehicles(prev => prev.map(v => {
       if (v.id === vehicleId) {
-        return {
-          ...v,
-          chatHistory: [...(v.chatHistory || []), message]
-        };
+        return { ...v, chatHistory: [...(v.chatHistory || []), message] };
       }
       return v;
     }));
+  };
+
+  // --- Fuel ---
+
+  const calculateEfficiency = (logs) => {
+     if (!logs || logs.length < 2) return 0;
+     const sorted = [...logs].sort((a, b) => a.mileage - b.mileage);
+     let totalDist = 0;
+     let totalVol = 0;
+     
+     for (let i = 1; i < sorted.length; i++) {
+         const dist = sorted[i].mileage - sorted[i - 1].mileage;
+         if (dist > 0) {
+             totalDist += dist;
+             totalVol += sorted[i].volume;
+         }
+     }
+     
+     if (totalDist === 0) return 0;
+     return (totalVol / totalDist) * 100;
+  };
+
+  const addFuelLog = (vehicleId, log) => {
+      setVehicles(prev => prev.map(v => {
+          if (v.id === vehicleId) {
+              const newLogs = [log, ...(v.fuelLogs || [])];
+              const efficiency = calculateEfficiency(newLogs);
+              
+              return {
+                  ...v,
+                  mileage: Math.max(v.mileage, log.mileage),
+                  fuelLogs: newLogs,
+                  fuelEfficiency: efficiency
+              };
+          }
+          return v;
+      }));
+  };
+
+  const deleteFuelLog = (vehicleId, logId) => {
+      setVehicles(prev => prev.map(v => {
+          if (v.id === vehicleId) {
+              const newLogs = (v.fuelLogs || []).filter(l => l.id !== logId);
+              const efficiency = calculateEfficiency(newLogs);
+              return { ...v, fuelLogs: newLogs, fuelEfficiency: efficiency };
+          }
+          return v;
+      }));
   };
 
   return (
@@ -163,7 +203,9 @@ export const VehicleProvider = ({ children }) => {
         deleteIssueLog, 
         updateServiceInterval,
         addCustomService,
-        addChatMessage
+        addChatMessage,
+        addFuelLog,
+        deleteFuelLog
     }}>
       {children}
     </VehicleContext.Provider>

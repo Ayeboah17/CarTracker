@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
-import { ScrollView, View, StyleSheet, Alert, TouchableOpacity, Modal } from 'react-native';
-import { Layout, Text, Button, Input, TopNavigation, TopNavigationAction, Divider, Spinner, useTheme, Card } from '@ui-kitten/components';
+import { ScrollView, View, StyleSheet, Alert, TouchableOpacity } from 'react-native';
+import { Layout, Text, Button, Input, TopNavigation, TopNavigationAction, Divider, Spinner, useTheme, Card, Modal } from '@ui-kitten/components';
 import { ArrowLeft, CheckSquare } from 'lucide-react-native';
 import { useVehicles } from '@/context/vehicleContext';
 import { callGemini } from '@/src/AI/callGemini';
 import SimpleSelect from '@/components/ui/SimpleSelect';
-import LoadingModal from '@/components/ui/loadingModal';
-
 
 const COMMON_FEATURES = [
   "Quickclear Windscreen", 
@@ -51,15 +49,19 @@ const COMMON_FEATURES = [
 ];
 
 const CAR_IMAGES = [
-  'https://www.shutterstock.com/image-vector/car-logo-icon-emblem-design-600nw-473088037.jpg'
+  "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=800&q=80",
+  "https://images.unsplash.com/photo-1542362567-b07e54358753?auto=format&fit=crop&w=800&q=80",
+  "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=800&q=80",
+  "https://images.unsplash.com/photo-1503376763036-066120622c74?auto=format&fit=crop&w=800&q=80"
 ];
 
 export default function AddVehicleScreen({ navigation }) {
   const { addVehicle, updateVehicle } = useVehicles();
-  const [form, setForm] = useState({ year: '', make: '', model: '', mileage: '', engine: '', trim: '', features: [], });
+  const [form, setForm] = useState({ year: '2015', make: '', model: '', mileage: '', engine: '', trim: '', fuelTankSize: '55', features: [] });
   const [availableEngines, setAvailableEngines] = useState([]);
   const [availableTrims, setAvailableTrims] = useState([]);
   
+  // Loading Modal States
   const [loadingModalVisible, setLoadingModalVisible] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
   
@@ -104,7 +106,7 @@ export default function AddVehicleScreen({ navigation }) {
     const prompt = `For a ${form.year} ${form.make} ${form.model} ${trim} (Euro spec), list the standard features.
     Return ONLY a JSON object with:
     1. "standardFeatures": an array of strings listing standard equipment.
-    2. "commonMatches": an array of strings that match items from this list if they are standard: ${JSON.stringify(COMMON_FEATURES)}.
+    2. "commonMatches": an array of strings that EXACTLY match items from this list if they are standard: ${JSON.stringify(COMMON_FEATURES)}.
     `;
 
     const res = await callGemini(prompt, true);
@@ -141,17 +143,31 @@ export default function AddVehicleScreen({ navigation }) {
       id: newVehicleId,
       ...form,
       mileage: parseInt(form.mileage) || 0,
+      fuelTankSize: parseInt(form.fuelTankSize) || 55, // Default to 55L if empty
       image: CAR_IMAGES[Math.floor(Math.random() * CAR_IMAGES.length)],
       logs: [],
       serviceStatus: {},
       commonIssues: [],
-      featureTutorials: {}
+      featureTutorials: {},
+      issueLogs: [],
+      customServices: [],
+      chatHistory: [],
+      fuelLogs: [],
+      fuelEfficiency: 0
     };
     
     addVehicle(newVehicle);
     
     // Background enrichment
-    const issuePrompt = `Identify 3 common technical issues for a ${newVehicle.year} ${newVehicle.make} ${newVehicle.model} ${newVehicle.engine}at around ${newVehicle.mileage} km and the cost to fix in euros. JSON array: [{"title": "...", "symptoms": "...", "fix": "..."}]`;
+    const issuePrompt = `Identify 3 common technical issues for a ${newVehicle.year} ${newVehicle.make} ${newVehicle.model}. JSON array: [{"title": "...", "symptoms": "...", "fix": "..."}]`;
+    callGemini(issuePrompt, true).then(res => {
+        if(res) {
+            try {
+                const issues = JSON.parse(res);
+                updateVehicle(newVehicleId, { commonIssues: issues });
+            } catch(e) {}
+        }
+    });
 
     navigation.goBack();
   };
@@ -159,7 +175,7 @@ export default function AddVehicleScreen({ navigation }) {
   const renderBackAction = () => <TopNavigationAction icon={<ArrowLeft color="black" />} onPress={() => navigation.goBack()} />;
 
   return (
-    <Layout style={{ flex: 1, height: '100%', overflow: 'hidden'  }}>
+    <Layout style={{ flex: 1 }}>
       <TopNavigation title="Add Vehicle" alignment="center" accessoryLeft={renderBackAction} />
       <Divider />
       <ScrollView contentContainerStyle={styles.content}>
@@ -203,6 +219,15 @@ export default function AddVehicleScreen({ navigation }) {
           </View>
           <SimpleSelect label="Engine" value={form.engine} options={availableEngines} onSelect={v => setForm({...form, engine: v})} />
           <SimpleSelect label="Trim" value={form.trim} options={availableTrims} onSelect={handleTrimChange} />
+          
+          <Input 
+            label="Fuel Tank Size (L)" 
+            placeholder="e.g. 55" 
+            keyboardType="numeric" 
+            value={form.fuelTankSize} 
+            onChangeText={t => setForm({...form, fuelTankSize: t})} 
+            style={{ marginTop: 8 }}
+          />
         </Layout>
 
         <Text category="s1" style={{ marginTop: 16, marginBottom: 8 }}>Features</Text>
@@ -231,23 +256,21 @@ export default function AddVehicleScreen({ navigation }) {
         <Button style={{ marginTop: 24 }} onPress={handleAdd}>Save Vehicle</Button>
       </ScrollView>
 
-      <Modal visible={loadingModalVisible} backdropColor={'rgba(0,0,0,0.5)' } style={{ width: '80%', zIndex:1000 }}>
+      <Modal visible={loadingModalVisible} backdropStyle={{ backgroundColor: 'rgba(0,0,0,0.5)' }} style={{ width: '80%' }}>
         <Card disabled={true}>
           <View style={{ alignItems: 'center', padding: 16 }}>
             <Spinner size='large'/>
             <Text category="h6" style={{ marginTop: 16, textAlign: 'center' }}>{loadingMessage}</Text>
+            <Text appearance="hint" style={{ marginTop: 8 }}>Powered by Gemini AI</Text>
           </View>
         </Card>
       </Modal>
-
-      <LoadingModal visible={loadingModalVisible} message={loadingMessage} />
-      
     </Layout>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 24,paddingBottom:48 },
+  content: { padding: 24, paddingBottom: 48 },
   input: { marginBottom: 16 },
   row: { flexDirection: 'row' },
   optionsContainer: { padding: 16, borderRadius: 8, borderWidth: 1, borderColor: '#E4E9F2', marginBottom: 16 },

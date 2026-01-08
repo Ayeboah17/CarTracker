@@ -1,21 +1,19 @@
 import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, Image, Alert, TouchableOpacity, Dimensions } from 'react-native';
+import { View, ScrollView, StyleSheet, Image, Alert, TouchableOpacity, Dimensions, Share } from 'react-native';
 import { Layout, Text, Button, Card, useTheme, Divider, TopNavigation, TopNavigationAction, Modal, Spinner, Input } from '@ui-kitten/components';
-import { callGemini } from '@/src/AI/callGemini';
 import { useVehicles } from '@/context/vehicleContext';
+import { callGemini } from '@/src/AI/callGemini';
 import { LinearGradient } from 'expo-linear-gradient';
 import { 
   Wrench, Sparkles, BookOpen, Edit3, ArrowLeft, Trash2, 
   Gauge, Euro, AlertCircle, Book, CheckCircle2, X, Settings, ArrowRight,
-  Droplet, Zap, Wind, Clock, Plus,
-  ChevronRight
+  Droplet, Zap, Wind, Clock, Fuel, Activity, ChevronRight, Info, TrendingUp,
+  Download
 } from 'lucide-react-native';
 
 const DEFAULT_SERVICE_INTERVALS = [
   { label: 'Oil Change', interval: 20000, key: 'oil_change', icon: Droplet },
-  { label: 'Spark Plugs', interval: 60000, key: 'spark_plugs', icon: Zap },
-  { label: 'Air Filter', interval: 60000, key: 'air_filter', icon: Wind },
-  { label: 'Timing Belt', interval: 200000, key: 'timing_belt', icon: Clock },
+
 ];
 
 export default function CarDashboardScreen({ route, navigation }) {
@@ -38,6 +36,10 @@ export default function CarDashboardScreen({ route, navigation }) {
   const [newServiceInterval, setNewServiceInterval] = useState('');
   const [addingCustomService, setAddingCustomService] = useState(false);
 
+  // Common Issue Detail Modal
+  const [issueModalVisible, setIssueModalVisible] = useState(false);
+  const [selectedIssue, setSelectedIssue] = useState(null);
+
   // Toggles for UI sections
   const [hideIssues, setHideIssues] = useState(false);
   const [hideFeatures, setHideFeatures] = useState(true);
@@ -56,7 +58,7 @@ export default function CarDashboardScreen({ route, navigation }) {
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: () => {
           deleteVehicle(vehicleId);
-          navigation.goBack();
+          navigation.navigate('Garage');
       }}
     ]);
   };
@@ -94,7 +96,6 @@ export default function CarDashboardScreen({ route, navigation }) {
   const handleAddCustomService = () => {
       if(newServiceName && newServiceInterval) {
           addCustomService(vehicleId, newServiceName, newServiceInterval);
-          // Refresh the editing list to include new service immediately
           const newKey = newServiceName.toLowerCase().replace(/\s+/g, '_');
           setEditingIntervals(prev => ({...prev, [newKey]: newServiceInterval}));
           setNewServiceName('');
@@ -135,10 +136,29 @@ export default function CarDashboardScreen({ route, navigation }) {
     }
   };
 
+  const handleOpenIssue = (issue) => {
+    setSelectedIssue(issue);
+    setIssueModalVisible(true);
+  };
+
+  // --- Export Handler ---
+
+  const handleExport = async () => {
+    try {
+      const json = JSON.stringify(vehicle, null, 2);
+      await Share.share({
+        message: json,
+        title: `${vehicle.make} ${vehicle.model} Data.json`
+      });
+    } catch (error) {
+      Alert.alert("Error", error.message);
+    }
+  };
+
   const renderBack = () => (
     <TouchableOpacity 
       style={styles.roundButton} 
-      onPress={() => navigation.goBack()}
+      onPress={() => navigation.navigate('Garage')} 
     >
       <ArrowLeft color="white" size={24} />
     </TouchableOpacity>
@@ -152,17 +172,15 @@ export default function CarDashboardScreen({ route, navigation }) {
       <Trash2 color="#FF3B30" size={24} />
     </TouchableOpacity>
   );
-
-  const renderEdit = () =>(
-    <TouchableOpacity style={styles.roundButton} onPress={() => navigation.navigate('EditCar', { vehicleId })}>
-               <Edit3 size={24} color={'white'} />
-          </TouchableOpacity>
-  )
   
   const totalCost = vehicle.logs.reduce((acc, log) => acc + (log.cost || 0), 0) + (vehicle.issueLogs || []).reduce((acc, log) => acc + (log.cost || 0), 0);
+  const fuelEff = vehicle.fuelEfficiency ? vehicle.fuelEfficiency.toFixed(1) : '-';
+  const tankSize = vehicle.fuelTankSize || 55;
+  const estimatedRange = vehicle.fuelEfficiency > 0 ? ((tankSize / vehicle.fuelEfficiency) * 100).toFixed(0) : '-';
+  const unresolvedIssuesCount = vehicle.issueLogs ? vehicle.issueLogs.length : 0;
 
   return (
-    <Layout level='2' style={{ flex: 1,  }}>
+    <View style={{ flex: 1, backgroundColor: '#F2F6FF' }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
         
         {/* Hero Section */}
@@ -175,25 +193,18 @@ export default function CarDashboardScreen({ route, navigation }) {
           
           <View style={styles.heroNav}>
             {renderBack()}
-            {renderEdit()}
-            {}
+            {renderTrash()}
           </View>
 
           <View style={styles.heroContent}>
-            
             <View style={styles.badgeRow}>
-              
                <View style={styles.badge}>
                   <Text category="c2" style={{ fontWeight: 'bold', color: 'white' }}>{vehicle.year}</Text>
                </View>
                <View style={styles.badge}>
                   <Text category="c2" style={{ fontWeight: 'bold', color: 'white' }}>{vehicle.trim || 'Standard'}</Text>
                </View>
-               
-
-              
             </View>
-
             <Text category="h1" style={styles.heroTitle}>{vehicle.make} {vehicle.model}</Text>
             <Text category="s1" style={styles.heroSubtitle}>{vehicle.engine}</Text>
           </View>
@@ -204,61 +215,61 @@ export default function CarDashboardScreen({ route, navigation }) {
           {/* Floating Stats */}
           <View style={styles.statsContainer}>
             <Layout level="1" style={styles.statCard}>
-              <View style={[styles.statIconContainer, { backgroundColor: '#E3F2FD' }]}>
-                 <Gauge size={24} color="#2196F3" />
+              <View style={[styles.statIconContainer, { backgroundColor: '#E0F2F1' }]}>
+                 <Gauge size={24} color="#009688" />
               </View>
-              <View>
+              <View style={{flex: 1}}>
                 <Text category="c2" appearance="hint">Odometer</Text>
-                <Text category="h6">{vehicle.mileage.toLocaleString()} km</Text>
+                <Text category="h6" numberOfLines={1} adjustsFontSizeToFit>{vehicle.mileage.toLocaleString()} km</Text>
               </View>
             </Layout>
             <Layout level="1" style={styles.statCard}>
-              <View style={[styles.statIconContainer, { backgroundColor: '#E3F2FD' }]}>
-                 <Euro size={24} color="#2196F3" />
+              <View style={[styles.statIconContainer, { backgroundColor: '#FFF3E0' }]}>
+                 <Euro size={24} color="#FF9800" />
               </View>
-              <View>
+              <View style={{flex: 1}}>
                 <Text category="c2" appearance="hint">Total Spent</Text>
-                <Text category="h6">{totalCost.toLocaleString()}</Text>
+                <Text category="h6" numberOfLines={1} adjustsFontSizeToFit>€{totalCost.toLocaleString()}</Text>
               </View>
             </Layout>
-            
           </View>
 
           {/* Quick Actions Grid */}
-          <Text category="h6" style={styles.sectionHeader}>Actions</Text>
+          <Text category="h6" style={styles.sectionHeader}>Quick Actions</Text>
           <View style={styles.actionGrid}>
-             <TouchableOpacity style={styles.actionTile} onPress={() => navigation.navigate('Mechanic',  {vehicleId } )}>
-                <View style={[styles.actionIcon, { backgroundColor: '#E3F2FD' }]}>
-                    <Sparkles size={28} color="#2196F3" />
-                </View>
-                <Text category="s2" style={styles.actionText}>Mechanic</Text>
-             </TouchableOpacity>
-             
-             <TouchableOpacity style={styles.actionTile} onPress={() => navigation.navigate('Root', { screen: 'Guides', params: { vehicleId } })}>
-                <View style={[styles.actionIcon, { backgroundColor: '#E3F2FD' }]}>
-                    <BookOpen size={28} color="#2196F3" />
-                </View>
-                <Text category="s2" style={styles.actionText}>Guides</Text>
-             </TouchableOpacity>
 
              <TouchableOpacity style={styles.actionTile} onPress={() => navigation.navigate('AddService', { vehicleId })}>
-                <View style={[styles.actionIcon, { backgroundColor: '#E3F2FD' }]}>
-                    <Wrench size={28} color="#2196F3" />
+                <View style={[styles.actionIcon, { backgroundColor: '#E8F5E9' }]}>
+                    <Wrench size={28} color="#4CAF50" />
                 </View>
                 <Text category="s2" style={styles.actionText}>Log Service</Text>
              </TouchableOpacity>
              
+             <TouchableOpacity style={styles.actionTile} onPress={() => navigation.navigate('AddFillup', { vehicleId })}>
+                <View style={[styles.actionIcon, { backgroundColor: '#F3E5F5' }]}>
+                    <Fuel size={28} color="#9C27B0" />
+                </View>
+                <Text category="s2" style={styles.actionText}>Log Fuel</Text>
+             </TouchableOpacity>
+
              <TouchableOpacity style={styles.actionTile} onPress={() => navigation.navigate('AddIssue', { vehicleId })}>
-                <View style={[styles.actionIcon, { backgroundColor: '#E3F2FD' }]}>
+                <View style={[styles.actionIcon, { backgroundColor: '#FFEBEE' }]}>
                     <AlertCircle size={28} color="#F44336" />
                 </View>
-                <Text category="s2" style={styles.actionText}>Log Issue</Text>
+                <Text category="s2" style={styles.actionText}>Report Fault</Text>
+             </TouchableOpacity>
+
+             <TouchableOpacity style={styles.actionTile} onPress={() => navigation.navigate('EditCar', { vehicleId })}>
+                <View style={[styles.actionIcon, { backgroundColor: '#F5F5F5' }]}>
+                    <Edit3 size={28} color="#757575" />
+                </View>
+                <Text category="s2" style={styles.actionText}>Edit Car</Text>
              </TouchableOpacity>
           </View>
 
           {/* Service Health Widget */}
           <View style={styles.widgetHeader}>
-             <Text category="h6">Vehicle Health</Text>
+             <Text category="h6">Service Health</Text>
              <TouchableOpacity onPress={handleOpenIntervals} style={styles.editBtn}>
                 <Settings size={14} color="#3366FF" />
                 <Text category="c1" status="primary" style={{marginLeft: 4}}>Intervals</Text>
@@ -266,6 +277,21 @@ export default function CarDashboardScreen({ route, navigation }) {
           </View>
           
           <Layout level="1" style={styles.healthCard}>
+             {/* Unresolved Issues Row */}
+             <View style={[styles.healthRow, { borderBottomWidth: 1, borderBottomColor: '#F7F9FC' }]}>
+                <View style={styles.healthIcon}>
+                    <AlertCircle size={18} color={unresolvedIssuesCount > 0 ? '#F44336' : '#4CAF50'} />
+                </View>
+                <View style={{flex: 1}}>
+                    <View style={styles.healthMeta}>
+                        <Text category="s2">Unresolved Issues</Text>
+                        <Text category="c2" status={unresolvedIssuesCount > 0 ? 'danger' : 'success'} style={{fontWeight: unresolvedIssuesCount > 0 ? 'bold' : 'normal'}}>
+                           {unresolvedIssuesCount > 0 ? `${unresolvedIssuesCount} Issues` : 'All Good'}
+                        </Text>
+                    </View>
+                </View>
+             </View>
+
             {allServiceIntervals.map((item, i) => {
               const currentInterval = vehicle.customIntervals?.[item.key] || item.interval;
               const last = vehicle.serviceStatus?.[item.key] || 0;
@@ -283,7 +309,7 @@ export default function CarDashboardScreen({ route, navigation }) {
                   <View style={{flex: 1}}>
                     <View style={styles.healthMeta}>
                         <Text category="s2">{item.label}</Text>
-                        <Text category="c2" style={{color: isOverdue ? '#F44336' : '#90A4AE', fontWeight: isOverdue?'bold':'normal'}}>
+                        <Text category="c2" status={isOverdue ? 'danger' : 'basic'} style={{fontWeight: isOverdue?'bold':'normal'}}>
                            {isOverdue ? `${Math.abs(remaining).toLocaleString()} km OVER` : `${remaining.toLocaleString()} km left`}
                         </Text>
                     </View>
@@ -298,6 +324,74 @@ export default function CarDashboardScreen({ route, navigation }) {
               );
             })}
           </Layout>
+
+          {/* Fuel Status Widget */}
+          <View style={styles.widgetHeader}>
+             <Text category="h6">Fuel Status</Text>
+          </View>
+          <Layout level="1" style={styles.healthCard}>
+              <View style={styles.healthRow}>
+                  <View style={styles.healthIcon}>
+                    <Activity size={18} color="#2196F3" />
+                  </View>
+                  <View style={{flex: 1}}>
+                    <View style={styles.healthMeta}>
+                        <Text category="s2">Avg. Consumption</Text>
+                        <Text category="c2" appearance="hint">{fuelEff} L/100km</Text>
+                    </View>
+                  </View>
+              </View>
+              <View style={[styles.healthRow, { borderBottomWidth: 0 }]}>
+                  <View style={styles.healthIcon}>
+                    <TrendingUp size={18} color="#9C27B0" />
+                  </View>
+                  <View style={{flex: 1}}>
+                    <View style={styles.healthMeta}>
+                        <Text category="s2">Estimated Range</Text>
+                        <Text category="c2" appearance="hint">{estimatedRange} km</Text>
+                    </View>
+                  </View>
+              </View>
+          </Layout>
+
+          {/* Common Issues */}
+          <View style={styles.sectionTitleRow}>
+             <Text category="h6">Common Faults</Text>
+             <TouchableOpacity onPress={() => setHideIssues(!hideIssues)}>
+                <Text category="c1" status="primary">{hideIssues ? 'Show' : 'Hide'}</Text>
+             </TouchableOpacity>
+          </View>
+
+          {!hideIssues && (
+             vehicle.commonIssues && vehicle.commonIssues.length > 0 ? (
+               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
+                 {vehicle.commonIssues.map((issue, idx) => (
+                    <TouchableOpacity 
+                        key={idx} 
+                        onPress={() => handleOpenIssue(issue)}
+                        activeOpacity={0.8}
+                    >
+                        <Layout level="1" style={styles.issueCard}>
+                            <View style={styles.issueHeader}>
+                                <AlertCircle size={18} color={theme['color-warning-500']} />
+                                <Text category="s2" style={{ marginLeft: 8, flex: 1, flexWrap: 'wrap' }} numberOfLines={1}>{issue.title}</Text>
+                            </View>
+                            <Text category="c1" appearance="hint" numberOfLines={2} style={{ marginBottom: 8, flex: 1 }}>{issue.symptoms}</Text>
+                            <View style={styles.issueFooter}>
+                                <Info size={12} color={theme['color-primary-500']} />
+                                <Text category="c2" status="primary" style={{marginLeft: 4}}>Tap for details</Text>
+                            </View>
+                        </Layout>
+                    </TouchableOpacity>
+                 ))}
+               </ScrollView>
+             ) : (
+                <View style={styles.emptyCard}>
+                   <Spinner size="small" />
+                   <Text category="c1" appearance="hint" style={{ marginTop: 8 }}>Analyzing vehicle database...</Text>
+                </View>
+             )
+          )}
 
           {/* Features Accordion */}
           <View style={styles.widgetHeader}>
@@ -319,25 +413,23 @@ export default function CarDashboardScreen({ route, navigation }) {
           {/* History Widget */}
           <View style={styles.widgetHeader}>
             <Text category="h6">Recent History</Text>
-           
+            <TouchableOpacity onPress={() => navigation.navigate('Services')}> 
+               <Text category="c1" status="primary">View All</Text>
+            </TouchableOpacity>
           </View>
           
           <Layout level="1" style={styles.historyCard}>
             {/* Active Issues First */}
             {vehicle.issueLogs && vehicle.issueLogs.length > 0 && vehicle.issueLogs.map((log, i) => (
                 <TouchableOpacity key={`issue-${i}`} onPress={() => navigation.navigate('IssueDetail', { vehicleId, issueId: log.id })} onLongPress={() => handleDeleteLog(log.id, true)}>
-                    <View style={styles.historyItem}>
-                        <View style={[styles.historyIcon, { backgroundColor: '#FFEBEE' }]}>
-                            <AlertCircle size={20} color="#F44336" />
+                    <View style={[styles.historyRow, { borderLeftColor: theme['color-warning-500'], borderLeftWidth: 4 }]}>
+                        <View style={{flex: 1, paddingRight: 8}}>
+                            <Text category="s2" style={{color: theme['color-warning-700']}} numberOfLines={1}>{log.type} (Issue)</Text>
+                            <Text category="c1" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km</Text>
                         </View>
-                        <View style={{flex: 1}}>
-                            <Text category="s2" style={{color: '#D32F2F'}}>{log.type}</Text>
-                              <Text category="c2" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km</Text>
-                            <Text>{log.notes}</Text>
-                        </View>
-                        <ChevronRight size={16} color="#C5CEE0" />
+                        <ChevronRight size={16} color={theme['text-hint-color']} />
                     </View>
-                    {(i < vehicle.issueLogs.length - 1 || vehicle.logs.length > 0) && <Divider />}
+                    <Divider />
                 </TouchableOpacity>
             ))}
 
@@ -347,16 +439,15 @@ export default function CarDashboardScreen({ route, navigation }) {
                     <Text appearance="hint">No history recorded.</Text>
                  </View>
             ) : (
-               vehicle.logs.map((log, i) => (
+               vehicle.logs.slice(0, 5).map((log, i) => (
                   <TouchableOpacity key={`log-${i}`} onPress={() => navigation.navigate('ServiceDetail', { vehicleId, logId: log.id })} onLongPress={() => handleDeleteLog(log.id)}>
-                      <View style={styles.historyItem}>
+                      <View style={styles.historyRow}>
                           <View style={[styles.historyIcon, { backgroundColor: '#E8F5E9' }]}>
                               <CheckCircle2 size={20} color="#4CAF50" />
                           </View>
-                          <View style={{flex: 1}}>
-                              <Text category="s2">{log.type}</Text>
+                          <View style={{flex: 1, marginLeft: 12, paddingRight: 8}}>
+                              <Text category="s2" numberOfLines={1}>{log.type}</Text>
                               <Text category="c2" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km</Text>
-                              <Text>{log.notes}</Text>
                           </View>
                           <Text category="s2" status="basic">€{log.cost}</Text>
                       </View>
@@ -366,10 +457,17 @@ export default function CarDashboardScreen({ route, navigation }) {
             )}
           </Layout>
 
-        </View>
+           {/* Data Management Section */}
+           <Text category="h6" style={styles.sectionTitle}>Data Management</Text>
+           <View style={styles.actionGrid}>
+               <TouchableOpacity style={styles.actionTile} onPress={handleExport}>
+                  <View style={[styles.actionIcon, { backgroundColor: '#E3F2FD' }]}>
+                      <Download size={28} color="#2196F3" />
+                  </View>
+                  <Text category="s2" style={styles.actionText}>Export JSON</Text>
+               </TouchableOpacity>
+           </View>
 
-        <View>
-          {renderTrash()}
         </View>
       </ScrollView>
 
@@ -405,6 +503,32 @@ export default function CarDashboardScreen({ route, navigation }) {
             </View>
           ) : ( <Text>Error loading.</Text> )}
         </Card>
+      </Modal>
+
+      {/* Common Issue Detail Modal */}
+      <Modal visible={issueModalVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setIssueModalVisible(false)} style={{ width: '90%' }}>
+          <Card disabled={true}>
+              {selectedIssue && (
+                  <>
+                    <View style={{flexDirection:'row', justifyContent:'space-between', alignItems:'center', marginBottom:16}}>
+                        <Text category="h5" status="warning" style={{flex:1}}>{selectedIssue.title}</Text>
+                        <TouchableOpacity onPress={() => setIssueModalVisible(false)}>
+                            <X size={24} color="black" />
+                        </TouchableOpacity>
+                    </View>
+                    
+                    <Text category="s1" style={{marginBottom: 4}}>Symptoms:</Text>
+                    <Text category="p1" style={{marginBottom: 16, color: '#555'}}>{selectedIssue.symptoms}</Text>
+                    
+                    <Text category="s1" style={{marginBottom: 4}}>Recommended Fix:</Text>
+                    <Layout level="4" style={{padding: 12, borderRadius: 8}}>
+                        <Text category="p1" style={{color: '#222'}}>{selectedIssue.fix}</Text>
+                    </Layout>
+
+                    <Button style={{marginTop: 20}} status="basic" onPress={() => setIssueModalVisible(false)}>Close</Button>
+                  </>
+              )}
+          </Card>
       </Modal>
 
       {/* Intervals Modal */}
@@ -452,13 +576,13 @@ export default function CarDashboardScreen({ route, navigation }) {
               </View>
           </Card>
       </Modal>
-    </Layout>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   heroContainer: { height: 320, width: '100%', position: 'relative' },
-  heroImage: { width: '100%', height: '100%',  },
+  heroImage: { width: '100%', height: '100%' },
   heroOverlay: { ...StyleSheet.absoluteFillObject },
   heroNav: { position: 'absolute', top: 50, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between', zIndex: 10 },
   roundButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.3)', alignItems: 'center', justifyContent: 'center' },
@@ -469,15 +593,16 @@ const styles = StyleSheet.create({
   badge: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   
   bodyContent: { padding: 20, marginTop: -35 },
-  statsContainer: { gap: 12, marginBottom: 30 },
-  statCard: { flex: 1, flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 20, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4 },
-  statIconContainer: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  statsScroll: { marginBottom: 30, paddingLeft: 0, marginRight: -20 },
+  statsContainer: { flexDirection: 'row', gap: 12, marginBottom: 24 },
+  statCard: { width: 160, flexDirection: 'column', alignItems: 'flex-start', padding: 16, borderRadius: 20, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4, marginRight: 12 },
+  statIconContainer: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   
   sectionHeader: { marginBottom: 16, fontSize: 18, fontWeight: '700', color: '#222B45' },
   actionGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, marginBottom: 32 },
-  actionTile: { width: '48%', backgroundColor: 'white', padding: 20, borderRadius: 20, alignItems: 'center', justifyContent: 'center', shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
-  actionIcon: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  actionText: { fontWeight: '700', color: '#222B45' },
+  actionTile: { width: '48%', backgroundColor: 'white', paddingVertical: 20, paddingHorizontal: 4, borderRadius: 20, alignItems: 'center', justifyContent: 'center', shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
+  actionIcon: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  actionText: { fontWeight: '700', color: '#222B45', fontSize: 12 },
 
   widgetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, marginTop: 12 },
   editBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#E3F2FD', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
@@ -496,4 +621,15 @@ const styles = StyleSheet.create({
   featureChip: { backgroundColor: 'white', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderWidth: 1, borderColor: '#E4E9F2', marginBottom: 4 },
 
   backdrop: { backgroundColor: 'rgba(0, 0, 0, 0.5)' },
+  
+  // Issues
+  sectionTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  horizontalScroll: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 10 },
+  issueCard: { width: 180, padding: 16, borderRadius: 16, marginRight: 12, backgroundColor: 'white', shadowOpacity: 0.05, elevation: 2 },
+  issueHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  issueFooter: { flexDirection: 'row', alignItems: 'center', marginTop: 'auto', paddingTop: 12 },
+  emptyCard: { padding: 24, alignItems: 'center', backgroundColor: 'white', borderRadius: 16 },
+  
+  // History Row
+  historyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 },
 });
