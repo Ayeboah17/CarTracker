@@ -132,6 +132,7 @@ export default function GarageScreen({ navigation }) {
 
       {/* Import Modal */}
       <Modal visible={importVisible} backdropStyle={{backgroundColor:'rgba(0,0,0,0.5)'}} onBackdropPress={() => setImportVisible(false)} style={{width:'90%'}}>
+        <ScrollView>
          <Card disabled={true}>
              <Text category="h6" style={{marginBottom: 16}}>Import Vehicle</Text>
              <Text category="p2" appearance="hint" style={{marginBottom: 12}}>Paste your vehicle JSON here to add it to your garage.</Text>
@@ -148,6 +149,7 @@ export default function GarageScreen({ navigation }) {
                  <Button onPress={handleImport}>Import</Button>
              </View>
          </Card>
+         </ScrollView>
       </Modal>
     </Layout>
   );
