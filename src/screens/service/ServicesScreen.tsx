@@ -41,7 +41,7 @@ export default function ServicesScreen({ route, navigation }) {
     <Layout style={{ flex: 1 }}>
       <TopNavigation 
         title="Service History" 
-        subtitle={`${vehicle.make} ${vehicle.model}`}
+        subtitle={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
         alignment="center" 
         accessoryLeft={renderBackAction}
         accessoryRight={renderAddAction}

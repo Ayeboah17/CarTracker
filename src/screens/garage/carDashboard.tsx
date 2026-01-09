@@ -4,17 +4,19 @@ import { Layout, Text, Button, Card, useTheme, Divider, TopNavigation, TopNaviga
 import { useVehicles } from '@/context/vehicleContext';
 import { callGemini } from '@/src/AI/callGemini';
 import { LinearGradient } from 'expo-linear-gradient';
+
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
 import { 
   Wrench, Sparkles, BookOpen, Edit3, ArrowLeft, Trash2, 
   Gauge, Euro, AlertCircle, Book, CheckCircle2, X, Settings, ArrowRight,
   Droplet, Zap, Wind, Clock, Fuel, Activity, ChevronRight, Info, TrendingUp,
-  Download
+  Download, Upload
 } from 'lucide-react-native';
 
 const DEFAULT_SERVICE_INTERVALS = [
   { label: 'Oil Change', interval: 20000, key: 'oil_change', icon: Droplet },
-
-];
+]
 
 export default function CarDashboardScreen({ route, navigation }) {
   const { vehicleId } = route.params;
@@ -35,6 +37,9 @@ export default function CarDashboardScreen({ route, navigation }) {
   const [newServiceName, setNewServiceName] = useState('');
   const [newServiceInterval, setNewServiceInterval] = useState('');
   const [addingCustomService, setAddingCustomService] = useState(false);
+
+  // Import Modal (removed in previous step, but variable might exist if copy-pasted, cleaning up)
+  // Export only here.
 
   // Common Issue Detail Modal
   const [issueModalVisible, setIssueModalVisible] = useState(false);
@@ -146,10 +151,17 @@ export default function CarDashboardScreen({ route, navigation }) {
   const handleExport = async () => {
     try {
       const json = JSON.stringify(vehicle, null, 2);
-      await Share.share({
-        message: json,
-        title: `${vehicle.make} ${vehicle.model} Data.json`
-      });
+      const fileName = `${vehicle.make}_${vehicle.model}_Data.json`.replace(/\s+/g, '_');
+      const fileUri = FileSystem.documentDirectory + fileName;
+
+      // Use legacy writeAsStringAsync
+      await FileSystem.writeAsStringAsync(fileUri, json, { encoding: FileSystem.EncodingType.UTF8 });
+
+      if (await Sharing.isAvailableAsync()) {
+          await Sharing.shareAsync(fileUri);
+      } else {
+          Alert.alert("Exported", "File saved to: " + fileUri);
+      }
     } catch (error) {
       Alert.alert("Error", error.message);
     }
@@ -237,6 +249,7 @@ export default function CarDashboardScreen({ route, navigation }) {
           {/* Quick Actions Grid */}
           <Text category="h6" style={styles.sectionHeader}>Quick Actions</Text>
           <View style={styles.actionGrid}>
+             
 
              <TouchableOpacity style={styles.actionTile} onPress={() => navigation.navigate('AddService', { vehicleId })}>
                 <View style={[styles.actionIcon, { backgroundColor: '#E8F5E9' }]}>
@@ -594,8 +607,8 @@ const styles = StyleSheet.create({
   
   bodyContent: { padding: 20, marginTop: -35 },
   statsScroll: { marginBottom: 30, paddingLeft: 0, marginRight: -20 },
-  statsContainer: { flexDirection: 'row', gap: 12, marginBottom: 24 },
-  statCard: { width: 160, flexDirection: 'column', alignItems: 'flex-start', padding: 16, borderRadius: 20, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4, marginRight: 12 },
+  statsContainer: { flexDirection: 'row', gap: 12, marginBottom: 50 },
+  statCard: { width: 175, flexDirection: 'column', alignItems: 'flex-start', padding: 16, borderRadius: 20, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4, marginRight: 12 },
   statIconContainer: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   
   sectionHeader: { marginBottom: 16, fontSize: 18, fontWeight: '700', color: '#222B45' },

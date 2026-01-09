@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ScrollView, View, KeyboardAvoidingView, Platform, StyleSheet, Image, TouchableOpacity } from 'react-native';
-import { Layout, Text, Button, Input, Spinner, useTheme } from '@ui-kitten/components';
+import { Layout, Text, Button, Input, Spinner, useTheme, TopNavigation, TopNavigationAction } from '@ui-kitten/components';
 import { MessageSquare, Send, ArrowLeft } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { callGemini } from '@/src/AI/callGemini';
 import { useVehicles } from '@/context/vehicleContext';
+import { Collapsible } from '@/components/ui/collapsible';
 
 export default function MechanicScreen({ route, navigation }) {
   const params = route.params || {};
@@ -66,7 +67,8 @@ export default function MechanicScreen({ route, navigation }) {
     if (vehicleId) addChatMessage(vehicleId, aiMsg);
   };
 
-  const renderBack = () => (
+  {
+    /*const renderBack = () => (
     <TouchableOpacity 
       style={styles.roundButton} 
       onPress={() => navigation.goBack()}
@@ -74,26 +76,20 @@ export default function MechanicScreen({ route, navigation }) {
       <ArrowLeft color="white" size={24} />
     </TouchableOpacity>
   );
+  */}
+    const renderBack = () => <TopNavigationAction icon={<ArrowLeft color="black"/>} onPress={() => navigation.goBack()} />;
+  
 
   return (
     <View style={{ flex: 1, backgroundColor: '#F2F6FF' }}>
       {/* Hero Header */}
-      <View style={styles.heroContainer}>
-          <Image source={{ uri: vehicle?.image }} style={styles.heroImage} />
-          <LinearGradient
-            colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.8)']}
-            style={styles.heroOverlay}
-          />
-          <View style={styles.heroNav}>
-            {renderBack()}
-          </View>
-          <View style={styles.heroContent}>
-            <Text category="h3" style={{ color: 'white' }}>AI Mechanic</Text>
-            <Text category="s1" style={{ color: 'rgba(255,255,255,0.8)' }}>
-                {vehicle ? `${vehicle.make} ${vehicle.model}` : 'Consultation'}
-            </Text>
-          </View>
-      </View>
+
+       <TopNavigation 
+              title="AI Mechanic" 
+              subtitle= {vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'Consultation'}
+              alignment="center" 
+              accessoryLeft={renderBack}
+            />
 
       {/* Chat Body */}
       <View style={styles.bodyContent}>
@@ -171,8 +167,8 @@ const styles = StyleSheet.create({
   roundButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.3)', alignItems: 'center', justifyContent: 'center' },
   heroContent: { position: 'absolute', bottom: 30, left: 24 },
   
-  bodyContent: { flex: 1, marginTop: -24 },
-  chatContainer: { flex: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' },
+  bodyContent: { flex: 1, marginTop: 0 },
+  chatContainer: { flex: 1, overflow: 'hidden' },
   
   emptyState: { alignItems: 'center', marginTop: 60, opacity: 0.8 },
   iconCircle: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },

@@ -1,22 +1,40 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Image, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
-import { Layout, Text, Button, useTheme, Modal, Card, Input } from '@ui-kitten/components';
+import { Layout, Text, Button, useTheme } from '@ui-kitten/components';
 import { Plus, Settings, ChevronRight, Gauge, Car as CarIcon, Upload, Download } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useVehicles } from '@/context/vehicleContext';
+import * as DocumentPicker from 'expo-document-picker';
+// Updated to legacy import to resolve deprecation error
+import * as FileSystem from 'expo-file-system/legacy';
 
 export default function GarageScreen({ navigation }) {
   const { vehicles, addVehicle } = useVehicles();
   const theme = useTheme();
 
-  const [importVisible, setImportVisible] = useState(false);
-  const [importJson, setImportJson] = useState('');
-
-  const handleImport = () => {
+  const handleImport = async () => {
       try {
-          const data = JSON.parse(importJson);
+          const result = await DocumentPicker.getDocumentAsync({
+              type: 'application/json',
+              copyToCacheDirectory: true
+          });
+
+          if (result.canceled) return;
+
+          // Expo Document Picker result structure handling
+          const file = result.assets ? result.assets[0] : result;
+          
+          if (!file.uri) {
+            Alert.alert("Error", "Could not load file.");
+            return;
+          }
+
+          // Uses legacy API to read file content
+          const fileContent = await FileSystem.readAsStringAsync(file.uri);
+          const data = JSON.parse(fileContent);
+
           if (!data.make || !data.model) {
-              Alert.alert("Invalid Data", "JSON must contain make and model.");
+              Alert.alert("Invalid Data", "The JSON file does not look like a valid vehicle record (missing make/model).");
               return;
           }
           
@@ -27,11 +45,10 @@ export default function GarageScreen({ navigation }) {
           };
           
           addVehicle(newVehicle);
-          setImportVisible(false);
-          setImportJson('');
-          Alert.alert("Success", "Vehicle imported successfully!");
+          Alert.alert("Success", `Imported ${data.year} ${data.make} ${data.model} successfully!`);
       } catch (e) {
-          Alert.alert("Error", "Invalid JSON format.");
+          console.log(e);
+          Alert.alert("Error", "Failed to read or parse the JSON file.");
       }
   };
 
@@ -45,7 +62,7 @@ export default function GarageScreen({ navigation }) {
         </View>
         <TouchableOpacity 
             style={[styles.settingsBtn, { backgroundColor: theme['background-basic-color-1'] }]}
-            onPress={() => setImportVisible(true)}
+            onPress={handleImport}
         >
           <Download size={24} color={theme['text-basic-color']} />
         </TouchableOpacity>
@@ -59,7 +76,7 @@ export default function GarageScreen({ navigation }) {
             </View>
             <Text category="h6" style={{ marginTop: 24 }}>Your garage is empty</Text>
             <Text appearance="hint" style={{ textAlign: 'center', marginTop: 8, marginBottom: 32 }}>
-                Add your first vehicle to start tracking services, expenses, and health.
+                Import a vehicle via JSON or add a new one to start tracking.
             </Text>
             <Button 
               size="giant"
@@ -129,28 +146,6 @@ export default function GarageScreen({ navigation }) {
             <Plus color="white" size={32} />
         </TouchableOpacity>
       )}
-
-      {/* Import Modal */}
-      <Modal visible={importVisible} backdropStyle={{backgroundColor:'rgba(0,0,0,0.5)'}} onBackdropPress={() => setImportVisible(false)} style={{width:'90%'}}>
-        <ScrollView>
-         <Card disabled={true}>
-             <Text category="h6" style={{marginBottom: 16}}>Import Vehicle</Text>
-             <Text category="p2" appearance="hint" style={{marginBottom: 12}}>Paste your vehicle JSON here to add it to your garage.</Text>
-             <Input 
-                 multiline={true}
-                 textStyle={{ minHeight: 100 }}
-                 placeholder='{ "make": "Ford", "model": "Focus", ... }'
-                 value={importJson}
-                 onChangeText={setImportJson}
-                 style={{marginBottom: 16}}
-             />
-             <View style={{flexDirection:'row', justifyContent:'flex-end', gap: 12}}>
-                 <Button appearance="ghost" onPress={() => setImportVisible(false)}>Cancel</Button>
-                 <Button onPress={handleImport}>Import</Button>
-             </View>
-         </Card>
-         </ScrollView>
-      </Modal>
     </Layout>
   );
 }

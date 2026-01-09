@@ -2,7 +2,7 @@
   "expo": {
     "name": "CarTracker",
     "slug": "CarTracker",
-    "version": "1.3.0",
+    "version": "1.3.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "cartracker",
@@ -19,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": true
+      "predictiveBackGestureEnabled": true,
+      "package": "com.gegeyeboah.CarTracker"
     },
     "web": {
       "output": "single",

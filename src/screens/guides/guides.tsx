@@ -127,7 +127,7 @@ export default function GuidesScreen({ route, navigation }) {
   const renderTitle = () => (
     <View>
         <Text category="h6" style={{ fontWeight: 'bold' }}>Service Guides</Text>
-        {vehicle && <Text category="c2" appearance="hint">{vehicle.year} {vehicle.model}</Text>}
+        {vehicle && <Text category="c2" appearance="hint">{vehicle.year} {vehicle.make} {vehicle.model}</Text>}
     </View>
   );
 
