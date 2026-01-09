@@ -68,15 +68,15 @@ Planned Features ( No order)
 
 [ ] Sync mileage directly from OBDII dongle.
 
-[ ] Fuel Economy
+[x] Fuel Economy
 
-[ ] Fuel log entries (Liters/Gallons, Price).
+[x] Fuel log entries (Liters/Gallons, Price).
 
-[ ] Automatic MPG / L/100km calculation and charts.
+[x] Automatic MPG / L/100km calculation.
 
 [ ] Data Management
 
-[ ] Profile Importer/Exporter: Backup your garage data to a JSON file to transfer between devices.
+[x] Profile Importer/Exporter: Backup your garage data to a JSON file to transfer between devices.
 
 [ ] Cloud Accounts: Sync data across multiple devices.
 
