@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, Image, Alert, TouchableOpacity, Dimensions, Share } from 'react-native';
+import { View, ScrollView, StyleSheet, Image, Alert, TouchableOpacity, Dimensions } from 'react-native';
 import { Layout, Text, Button, Card, useTheme, Divider, TopNavigation, TopNavigationAction, Modal, Spinner, Input } from '@ui-kitten/components';
 import { useVehicles } from '@/context/vehicleContext';
 import { callGemini } from '@/src/AI/callGemini';
 import { LinearGradient } from 'expo-linear-gradient';
-
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+
 import { 
   Wrench, Sparkles, BookOpen, Edit3, ArrowLeft, Trash2, 
   Gauge, Euro, AlertCircle, Book, CheckCircle2, X, Settings, ArrowRight,
@@ -16,7 +16,7 @@ import {
 
 const DEFAULT_SERVICE_INTERVALS = [
   { label: 'Oil Change', interval: 20000, key: 'oil_change', icon: Droplet },
-]
+];
 
 export default function CarDashboardScreen({ route, navigation }) {
   const { vehicleId } = route.params;
@@ -38,8 +38,14 @@ export default function CarDashboardScreen({ route, navigation }) {
   const [newServiceInterval, setNewServiceInterval] = useState('');
   const [addingCustomService, setAddingCustomService] = useState(false);
 
-  // Import Modal (removed in previous step, but variable might exist if copy-pasted, cleaning up)
-  // Export only here.
+  // Stats Modals
+  const [mileageModalVisible, setMileageModalVisible] = useState(false);
+  const [tempMileage, setTempMileage] = useState('');
+  const [costStatsVisible, setCostStatsVisible] = useState(false);
+
+  // Import Modal
+  const [importModalVisible, setImportModalVisible] = useState(false);
+  const [importJson, setImportJson] = useState('');
 
   // Common Issue Detail Modal
   const [issueModalVisible, setIssueModalVisible] = useState(false);
@@ -146,7 +152,7 @@ export default function CarDashboardScreen({ route, navigation }) {
     setIssueModalVisible(true);
   };
 
-  // --- Export Handler ---
+  // --- Import/Export Handlers ---
 
   const handleExport = async () => {
     try {
@@ -164,6 +170,36 @@ export default function CarDashboardScreen({ route, navigation }) {
       }
     } catch (error) {
       Alert.alert("Error", error.message);
+    }
+  };
+
+  const handleImport = () => {
+    try {
+      const data = JSON.parse(importJson);
+      // Basic validation to check if it looks like vehicle data
+      if (!data.make || !data.model) {
+        Alert.alert("Invalid Data", "The JSON does not look like a valid vehicle record.");
+        return;
+      }
+      
+      const { id, ...vehicleData } = data;
+      
+      updateVehicle(vehicleId, vehicleData);
+      setImportModalVisible(false);
+      setImportJson('');
+      Alert.alert("Success", "Vehicle data updated from JSON.");
+    } catch (error) {
+      Alert.alert("Error", "Invalid JSON format.");
+    }
+  };
+  
+  const handleUpdateMileage = () => {
+    const m = parseInt(tempMileage);
+    if (!isNaN(m)) {
+        updateVehicle(vehicleId, { mileage: m });
+        setMileageModalVisible(false);
+    } else {
+        Alert.alert("Invalid Input", "Please enter a valid number.");
     }
   };
 
@@ -185,7 +221,12 @@ export default function CarDashboardScreen({ route, navigation }) {
     </TouchableOpacity>
   );
   
-  const totalCost = vehicle.logs.reduce((acc, log) => acc + (log.cost || 0), 0) + (vehicle.issueLogs || []).reduce((acc, log) => acc + (log.cost || 0), 0);
+  const serviceCost = vehicle.logs.reduce((acc, log) => acc + (log.cost || 0), 0);
+  const issueCost = (vehicle.issueLogs || []).reduce((acc, log) => acc + (log.cost || 0), 0);
+  const fuelLogs = vehicle.fuelLogs || [];
+  const fuelCost = fuelLogs.reduce((acc, log) => acc + (log.cost || 0), 0);
+  const totalCost = serviceCost + issueCost + fuelCost;
+
   const fuelEff = vehicle.fuelEfficiency ? vehicle.fuelEfficiency.toFixed(1) : '-';
   const tankSize = vehicle.fuelTankSize || 55;
   const estimatedRange = vehicle.fuelEfficiency > 0 ? ((tankSize / vehicle.fuelEfficiency) * 100).toFixed(0) : '-';
@@ -226,30 +267,37 @@ export default function CarDashboardScreen({ route, navigation }) {
           
           {/* Floating Stats */}
           <View style={styles.statsContainer}>
-            <Layout level="1" style={styles.statCard}>
-              <View style={[styles.statIconContainer, { backgroundColor: '#E0F2F1' }]}>
-                 <Gauge size={24} color="#009688" />
-              </View>
-              <View style={{flex: 1}}>
-                <Text category="c2" appearance="hint">Odometer</Text>
-                <Text category="h6" numberOfLines={1} adjustsFontSizeToFit>{vehicle.mileage.toLocaleString()} km</Text>
-              </View>
-            </Layout>
-            <Layout level="1" style={styles.statCard}>
-              <View style={[styles.statIconContainer, { backgroundColor: '#FFF3E0' }]}>
-                 <Euro size={24} color="#FF9800" />
-              </View>
-              <View style={{flex: 1}}>
-                <Text category="c2" appearance="hint">Total Spent</Text>
-                <Text category="h6" numberOfLines={1} adjustsFontSizeToFit>€{totalCost.toLocaleString()}</Text>
-              </View>
-            </Layout>
+            <TouchableOpacity style={{flex: 1}} activeOpacity={0.8} onPress={() => {
+                setTempMileage(vehicle.mileage.toString());
+                setMileageModalVisible(true);
+            }}>
+                <Layout level="1" style={styles.statCard}>
+                <View style={[styles.statIconContainer, { backgroundColor: '#E0F2F1' }]}>
+                    <Gauge size={24} color="#009688" />
+                </View>
+                <View style={{flex: 1}}>
+                    <Text category="c2" appearance="hint">Odometer</Text>
+                    <Text category="h6" numberOfLines={1} adjustsFontSizeToFit>{vehicle.mileage.toLocaleString()} km</Text>
+                </View>
+                </Layout>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={{flex: 1}} activeOpacity={0.8} onPress={() => setCostStatsVisible(true)}>
+                <Layout level="1" style={styles.statCard}>
+                <View style={[styles.statIconContainer, { backgroundColor: '#FFF3E0' }]}>
+                    <Euro size={24} color="#FF9800" />
+                </View>
+                <View style={{flex: 1}}>
+                    <Text category="c2" appearance="hint">Total Spent</Text>
+                    <Text category="h6" numberOfLines={1} adjustsFontSizeToFit>€{totalCost.toLocaleString()}</Text>
+                </View>
+                </Layout>
+            </TouchableOpacity>
           </View>
 
           {/* Quick Actions Grid */}
           <Text category="h6" style={styles.sectionHeader}>Quick Actions</Text>
           <View style={styles.actionGrid}>
-             
 
              <TouchableOpacity style={styles.actionTile} onPress={() => navigation.navigate('AddService', { vehicleId })}>
                 <View style={[styles.actionIcon, { backgroundColor: '#E8F5E9' }]}>
@@ -470,6 +518,7 @@ export default function CarDashboardScreen({ route, navigation }) {
             )}
           </Layout>
 
+
            {/* Data Management Section */}
            <Text category="h6" style={styles.sectionTitle}>Data Management</Text>
            <View style={styles.actionGrid}>
@@ -479,6 +528,7 @@ export default function CarDashboardScreen({ route, navigation }) {
                   </View>
                   <Text category="s2" style={styles.actionText}>Export JSON</Text>
                </TouchableOpacity>
+               
            </View>
 
         </View>
@@ -589,6 +639,86 @@ export default function CarDashboardScreen({ route, navigation }) {
               </View>
           </Card>
       </Modal>
+
+      {/* Mileage Modal */}
+      <Modal visible={mileageModalVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setMileageModalVisible(false)} style={{ width: '80%' }}>
+          <Card disabled={true}>
+              <Text category="h6" style={{marginBottom: 16}}>Update Odometer</Text>
+              <Input
+                  keyboardType="numeric"
+                  value={tempMileage}
+                  onChangeText={setTempMileage}
+                  style={{marginBottom: 16}}
+                  accessoryRight={<Text category="c1" appearance="hint" style={{marginRight: 8}}>km</Text>}
+              />
+              <View style={{flexDirection:'row', justifyContent:'flex-end', gap: 12}}>
+                  <Button appearance="ghost" onPress={() => setMileageModalVisible(false)}>Cancel</Button>
+                  <Button onPress={handleUpdateMileage}>Update</Button>
+              </View>
+          </Card>
+      </Modal>
+
+      {/* Cost Stats Modal */}
+      <Modal visible={costStatsVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setCostStatsVisible(false)} style={{ width: '85%' }}>
+          <Card disabled={true}>
+              <Text category="h5" style={{marginBottom: 4}}>Cost Breakdown</Text>
+              <Text category="c1" appearance="hint" style={{marginBottom: 20}}>Total Lifetime Expenses</Text>
+              
+              <View style={styles.costRow}>
+                  <View style={{flexDirection:'row', alignItems:'center'}}>
+                      <Wrench size={16} color="#4CAF50" style={{marginRight: 8}} />
+                      <Text category="s1">Service & Maintenance</Text>
+                  </View>
+                  <Text category="s1">€{serviceCost.toLocaleString()}</Text>
+              </View>
+              <Divider style={{marginVertical: 12}} />
+              
+              <View style={styles.costRow}>
+                  <View style={{flexDirection:'row', alignItems:'center'}}>
+                      <AlertCircle size={16} color="#F44336" style={{marginRight: 8}} />
+                      <Text category="s1">Repairs (Issues)</Text>
+                  </View>
+                  <Text category="s1">€{issueCost.toLocaleString()}</Text>
+              </View>
+              <Divider style={{marginVertical: 12}} />
+
+              <View style={styles.costRow}>
+                  <View style={{flexDirection:'row', alignItems:'center'}}>
+                      <Fuel size={16} color="#9C27B0" style={{marginRight: 8}} />
+                      <Text category="s1">Fuel</Text>
+                  </View>
+                  <Text category="s1">€{fuelCost.toLocaleString()}</Text>
+              </View>
+              <Divider style={{marginVertical: 12}} />
+
+              <View style={styles.costRow}>
+                  <Text category="h6">Total</Text>
+                  <Text category="h6" status="primary">€{totalCost.toLocaleString()}</Text>
+              </View>
+
+              <Button style={{marginTop: 24}} onPress={() => setCostStatsVisible(false)}>Close</Button>
+          </Card>
+      </Modal>
+
+      {/* Import Modal */}
+      <Modal visible={importModalVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setImportModalVisible(false)} style={{ width: '90%' }}>
+          <Card disabled={true}>
+              <Text category="h6" style={{marginBottom: 16}}>Import Vehicle Data</Text>
+              <Text category="p2" appearance="hint" style={{marginBottom: 12}}>Paste the JSON string below to update this vehicle's data.</Text>
+              <Input
+                  multiline={true}
+                  textStyle={{ minHeight: 100 }}
+                  placeholder="{ ... }"
+                  value={importJson}
+                  onChangeText={setImportJson}
+                  style={{marginBottom: 16}}
+              />
+              <View style={{flexDirection:'row', justifyContent:'flex-end', gap: 12}}>
+                  <Button appearance="ghost" onPress={() => setImportModalVisible(false)}>Cancel</Button>
+                  <Button onPress={handleImport}>Import</Button>
+              </View>
+          </Card>
+      </Modal>
     </View>
   );
 }
@@ -605,10 +735,10 @@ const styles = StyleSheet.create({
   badgeRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   badge: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   
-  bodyContent: { padding: 20, marginTop: -35 },
+  bodyContent: { padding: 20, marginTop: -30 },
   statsScroll: { marginBottom: 30, paddingLeft: 0, marginRight: -20 },
-  statsContainer: { flexDirection: 'row', gap: 12, marginBottom: 50 },
-  statCard: { width: 175, flexDirection: 'column', alignItems: 'flex-start', padding: 16, borderRadius: 20, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4, marginRight: 12 },
+  statsContainer: { flexDirection: 'row', gap: 12, marginBottom: 32 },
+  statCard: { width: 165, flexDirection: 'column', alignItems: 'flex-start', padding: 16, borderRadius: 20, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4, marginRight: 12 },
   statIconContainer: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   
   sectionHeader: { marginBottom: 16, fontSize: 18, fontWeight: '700', color: '#222B45' },
@@ -626,7 +756,7 @@ const styles = StyleSheet.create({
   progressBg: { height: 8, backgroundColor: '#EDF1F7', borderRadius: 4, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 4 },
 
-  historyCard: { borderRadius: 20, overflow: 'hidden', paddingVertical: 8 },
+  historyCard: { borderRadius: 20, overflow: 'hidden', paddingVertical: 8, marginBottom: 12 },
   historyItem: { flexDirection: 'row', alignItems: 'center', padding: 16 },
   historyIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
 
@@ -634,6 +764,7 @@ const styles = StyleSheet.create({
   featureChip: { backgroundColor: 'white', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderWidth: 1, borderColor: '#E4E9F2', marginBottom: 4 },
 
   backdrop: { backgroundColor: 'rgba(0, 0, 0, 0.5)' },
+  costRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   
   // Issues
   sectionTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
