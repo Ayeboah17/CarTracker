@@ -49,10 +49,7 @@ const COMMON_FEATURES = [
 ];
 
 const CAR_IMAGES = [
-  "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1542362567-b07e54358753?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1503376763036-066120622c74?auto=format&fit=crop&w=800&q=80"
+'https://www.shutterstock.com/image-vector/car-logo-icon-emblem-design-600nw-473088037.jpg'
 ];
 
 export default function AddVehicleScreen({ navigation }) {
