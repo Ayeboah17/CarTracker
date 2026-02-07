@@ -143,21 +143,6 @@ export default function GuidesScreen({ route, navigation }) {
       
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         
-        {/* Vehicle Selector */}
-        {vehicles.length > 1 && (
-            <View style={styles.selectorWrapper}>
-                {Platform.OS === 'ios' || 'android'? <SimpleSelect 
-                    value={selectedVehicleId}
-                    options={vehicles.map(v => ({ value: v.id, label: `${v.year} ${v.make} ${v.model}` }))}
-                    onSelect={setSelectedVehicleId}
-                />
-              :<WebSimpleSelect 
-                    value={selectedVehicleId}
-                    options={vehicles.map(v => ({ value: v.id, label: `${v.year} ${v.make} ${v.model}` }))}
-                    onSelect={setSelectedVehicleId}
-              />}
-            </View>
-        )}
 
         {/* Quick Generate Header */}
         {vehicle && !loading && (
@@ -168,11 +153,6 @@ export default function GuidesScreen({ route, navigation }) {
                         <Droplet size={16} color="#2196F3" />
                         <Text category="s2" style={{ marginLeft: 8, color: '#1565C0' }}>Oil Change</Text>
                     </TouchableOpacity>
-                    
-                    <TouchableOpacity style={[styles.quickChip, { backgroundColor: '#FFF3E0' }]} onPress={() => generateGuide("Brake Service")}>
-                        <Wrench size={16} color="#FF9800" />
-                        <Text category="s2" style={{ marginLeft: 8, color: '#EF6C00' }}>Brakes</Text>
-                    </TouchableOpacity>
 
                     <TouchableOpacity style={[styles.quickChip, { backgroundColor: '#E8F5E9' }]} onPress={() => generateGuide("General Inspection")}>
                         <Activity size={16} color="#4CAF50" />
@@ -181,7 +161,7 @@ export default function GuidesScreen({ route, navigation }) {
 
                     <TouchableOpacity style={[styles.quickChip, { backgroundColor: '#F3E5F5', marginRight: 24 }]} onPress={() => setModalVisible(true)}>
                         <Edit3 size={16} color="#9C27B0" />
-                        <Text category="s2" style={{ marginLeft: 8, color: '#7B1FA2' }}>Custom</Text>
+                        <Text category="s2" style={{ marginLeft: 8, color: '#7B1FA2' }}>Custom Prompt</Text>
                     </TouchableOpacity>
                 </ScrollView>
             </View>
@@ -210,7 +190,7 @@ export default function GuidesScreen({ route, navigation }) {
           <View style={styles.emptyState}>
             <BookOpen size={64} color="#C5CEE0" />
             <Text category="s1" style={{ marginTop: 16, color: '#8F9BB3' }}>Library is empty.</Text>
-            <Text appearance="hint">Generate a guide or upload a PDF to start.</Text>
+            <Text appearance="hint">Generate a guide or Create a Custom Guide</Text>
           </View>
         )}
 

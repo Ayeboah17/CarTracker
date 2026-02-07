@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ScrollView, View, KeyboardAvoidingView, Platform, StyleSheet, Image, TouchableOpacity } from 'react-native';
-import { Layout, Text, Button, Input, Spinner, useTheme, TopNavigation, TopNavigationAction } from '@ui-kitten/components';
+import { Layout, Text, Button, Input, Spinner, useTheme, TopNavigation, TopNavigationAction, Divider } from '@ui-kitten/components';
 import { MessageSquare, Send, ArrowLeft } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { callGemini } from '@/src/AI/callGemini';
@@ -84,12 +84,13 @@ export default function MechanicScreen({ route, navigation }) {
     <View style={{ flex: 1, backgroundColor: '#F2F6FF' }}>
       {/* Hero Header */}
 
-       <TopNavigation 
-              title="AI Mechanic" 
-              subtitle= {vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'Consultation'}
-              alignment="center" 
-              accessoryLeft={renderBack}
-            />
+
+ <View style={styles.headerContainer}>
+                      <Text category="h4" style={{marginTop: 40, marginLeft: 20}}>AI Mechanic</Text>
+                      <Text category="s3" appearance='hint' style={{marginTop: 0, marginLeft: 20}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'Consultation'}</Text>
+                  </View>
+
+<Divider/>
 
       {/* Chat Body */}
       <View style={styles.bodyContent}>
@@ -160,6 +161,7 @@ export default function MechanicScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
+  headerContainer: { backgroundColor: 'white', paddingBottom: 20 },
   heroContainer: { height: 200, width: '100%', position: 'relative' },
   heroImage: { width: '100%', height: '100%' },
   heroOverlay: { ...StyleSheet.absoluteFillObject },

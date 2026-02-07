@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { Layout, Text, Card, useTheme, Divider, TopNavigation, TopNavigationAction, Button } from '@ui-kitten/components';
-import { ArrowLeft, Wrench, CheckCircle2, Trash2, Plus } from 'lucide-react-native';
+import { ArrowLeft, Wrench, CheckCircle2, Trash2, Plus, AlertCircle, Euro } from 'lucide-react-native';
 import { useVehicles } from '@/context/vehicleContext';
 
 export default function ServicesScreen({ route, navigation }) {
@@ -14,6 +14,8 @@ export default function ServicesScreen({ route, navigation }) {
   // For this implementation, we'll assume vehicleId is passed or we show a placeholder.
   
   const vehicle = vehicles.find(v => v.id === vehicleId);
+
+  const totalCost = vehicle.logs.reduce((acc, log) => acc + (log.cost || 0), 0);
 
   const handleDeleteLog = (logId) => {
     // You might want to add an Alert confirmation here similar to other screens
@@ -38,24 +40,41 @@ export default function ServicesScreen({ route, navigation }) {
   }
 
   return (
-    <Layout style={{ flex: 1 }}>
-      <TopNavigation 
-        title="Service History" 
-        subtitle={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
-        alignment="center" 
-        accessoryLeft={renderBackAction}
-        accessoryRight={renderAddAction}
-      />
+    <Layout style={{ flex: 1 }} level="2">
+                  <View style={styles.headerContainer}>
+                      <Text category="h4" style={{marginTop: 40, marginLeft: 20}}>Services</Text>
+                      <Text category="s3" appearance='hint' style={{marginTop: 0, marginLeft: 20}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : ''}</Text>
+                      
+                  </View>
+
       <Divider />
       
       <ScrollView contentContainerStyle={styles.content}>
+
+        <View style={styles.statsRow}>
+                    <Layout level="1" style={styles.statCard}>
+                        <AlertCircle size={24} color={theme['color-info-500']} />
+                        <Text category="h6" style={{marginTop: 8}}>{vehicle.logs.length}</Text>
+                        <Text category="c2" appearance="hint">Completed Services</Text>
+                    </Layout>
+                    <Layout level="1" style={styles.statCard}>
+                        <Euro size={24} color={theme['color-success-500']} />
+                        <Text category="h6" style={{marginTop: 8}}>€{totalCost.toLocaleString()}</Text>
+                        <Text category="c2" appearance="hint">Total Spent</Text>
+                    </Layout>
+                </View>
+
+                <View style={{marginVertical: 24, alignItems: 'center'}}>
+                                <Button style={{ marginTop: 16 }} onPress={() => navigation.navigate('AddService', { vehicleId })}>Add Service</Button>
+                </View>
+
         {vehicle.logs.length === 0 ? (
             <View style={styles.emptyState}>
                 <Wrench size={48} color={theme['text-hint-color']} />
                 <Text appearance="hint" style={{ marginTop: 16 }}>No service history recorded.</Text>
-                <Button size="small" style={{ marginTop: 16 }} onPress={() => navigation.navigate('AddService', { vehicleId })}>Log Service</Button>
             </View>
         ) : (
+          
             vehicle.logs.map((log, i) => (
                 <Card key={log.id} style={styles.card} onPress={() => navigation.navigate('ServiceDetail', { vehicleId, logId: log.id })}>
                     <View style={styles.logRow}>
@@ -80,7 +99,10 @@ export default function ServicesScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 40 },
+  content: { padding: 20, paddingBottom: 40 },
+  statsRow: { flexDirection: 'row', gap: 16 },
+  statCard: { flex: 1, padding: 20, borderRadius: 16, alignItems: 'center', shadowOpacity: 0.05, elevation: 2 },
+  headerContainer: { backgroundColor: 'white', paddingBottom: 20 },
   emptyState: { alignItems: 'center', marginTop: 60 },
   card: { marginBottom: 12, borderRadius: 12, borderWidth: 0, elevation: 2, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4 },
   logRow: { flexDirection: 'row', alignItems: 'center' },

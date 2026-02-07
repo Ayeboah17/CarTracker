@@ -23,6 +23,8 @@ export default function FuelDetailsScreen({ route, navigation }) {
         <Layout style={{ flex: 1 }} level="2">
             <View style={styles.headerContainer}>
                 <Text category="h4" style={{marginTop: 40, marginLeft: 20}}>Fuel Monitor</Text>
+                <Text category="s3" appearance='hint' style={{marginTop: 0, marginLeft: 20}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : ''}</Text>
+            
             </View>
 
             <ScrollView contentContainerStyle={styles.content}>
@@ -41,13 +43,12 @@ export default function FuelDetailsScreen({ route, navigation }) {
                     </Layout>
                 </View>
 
-                <Button 
-                    style={{ marginVertical: 24 }} 
-                    accessoryLeft={<Plus color="white"/>}
-                    onPress={() => navigation.navigate('AddFillup', { vehicleId })}
-                >
-                    Add Fill Up
-                </Button>
+
+
+<View style={{marginVertical: 24, alignItems: 'center'}}>
+                <Button style={{ marginTop: 16 }} onPress={() => navigation.navigate('AddFillup', { vehicleId })}>Add Fill Up</Button>
+</View>
+
 
                 <Text category="h6" style={styles.sectionTitle}>History</Text>
 

@@ -530,7 +530,7 @@ export default function CarDashboardScreen({ route, navigation }) {
                               <CheckCircle2 size={20} color="#4CAF50" />
                           </View>
                           <View style={{flex: 1, marginLeft: 12, paddingRight: 8}}>
-                              <Text category="s2" numberOfLines={1}>{log.label}</Text>
+                              <Text category="s2" numberOfLines={1}>{log.type}</Text>
                               <Text category="c2" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km</Text>
                           </View>
                           <Text category="s2" status="basic">€{log.cost}</Text>
