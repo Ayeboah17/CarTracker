@@ -1,17 +1,30 @@
-import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, Image, Alert, TouchableOpacity, Dimensions } from 'react-native';
-import { Layout, Text, Button, Card, useTheme, Divider, TopNavigation, TopNavigationAction, Modal, Spinner, Input } from '@ui-kitten/components';
 import { useVehicles } from '@/context/vehicleContext';
 import { callGemini } from '@/src/AI/callGemini';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Button, Card, Divider, Input, Layout, Modal, Spinner, Text, useTheme } from '@ui-kitten/components';
 import * as FileSystem from 'expo-file-system/legacy';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Sharing from 'expo-sharing';
+import React, { useState } from 'react';
+import { Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 
-import { 
-  Wrench, Sparkles, BookOpen, Edit3, ArrowLeft, Trash2, 
-  Gauge, Euro, AlertCircle, Book, CheckCircle2, X, Settings, ArrowRight,
-  Droplet, Zap, Wind, Clock, Fuel, Activity, ChevronRight, Info, TrendingUp,
-  Download, Upload
+import {
+  Activity,
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  ChevronRight,
+  Download,
+  Droplet,
+  Edit3,
+  Euro,
+  Fuel,
+  Gauge,
+  Info,
+  Settings,
+  Trash2,
+  TrendingUp,
+  Wrench,
+  X
 } from 'lucide-react-native';
 
 const DEFAULT_SERVICE_INTERVALS = [
@@ -225,7 +238,7 @@ export default function CarDashboardScreen({ route, navigation }) {
   const issueCost = (vehicle.issueLogs || []).reduce((acc, log) => acc + (log.cost || 0), 0);
   const fuelLogs = vehicle.fuelLogs || [];
   const fuelCost = fuelLogs.reduce((acc, log) => acc + (log.cost || 0), 0);
-  const totalCost = serviceCost + issueCost + fuelCost;
+  const totalCost = serviceCost + fuelCost;
 
   const fuelEff = vehicle.fuelEfficiency ? vehicle.fuelEfficiency.toFixed(1) : '-';
   const tankSize = vehicle.fuelTankSize || 55;
@@ -272,8 +285,8 @@ export default function CarDashboardScreen({ route, navigation }) {
                 setMileageModalVisible(true);
             }}>
                 <Layout level="1" style={styles.statCard}>
-                <View style={[styles.statIconContainer, { backgroundColor: '#E0F2F1' }]}>
-                    <Gauge size={24} color="#009688" />
+                <View style={[styles.statIconContainer, { backgroundColor: '#F5F5F5' }]}>
+                    <Gauge size={24} color="#3a3a3a" />
                 </View>
                 <View style={{flex: 1}}>
                     <Text category="c2" appearance="hint">Odometer</Text>
@@ -284,8 +297,8 @@ export default function CarDashboardScreen({ route, navigation }) {
 
             <TouchableOpacity style={{flex: 1}} activeOpacity={0.8} onPress={() => setCostStatsVisible(true)}>
                 <Layout level="1" style={styles.statCard}>
-                <View style={[styles.statIconContainer, { backgroundColor: '#FFF3E0' }]}>
-                    <Euro size={24} color="#FF9800" />
+                <View style={[styles.statIconContainer, { backgroundColor: '#F5F5F5' }]}>
+                    <Euro size={24} color="#3a3a3a" />
                 </View>
                 <View style={{flex: 1}}>
                     <Text category="c2" appearance="hint">Total Spent</Text>
@@ -300,14 +313,14 @@ export default function CarDashboardScreen({ route, navigation }) {
           <View style={styles.actionGrid}>
 
              <TouchableOpacity style={styles.actionTile} onPress={() => navigation.navigate('AddService', { vehicleId })}>
-                <View style={[styles.actionIcon, { backgroundColor: '#E8F5E9' }]}>
+                <View style={[styles.actionIcon, { backgroundColor: '#F5F5F5' }]}>
                     <Wrench size={28} color="#4CAF50" />
                 </View>
                 <Text category="s2" style={styles.actionText}>Log Service</Text>
              </TouchableOpacity>
              
              <TouchableOpacity style={styles.actionTile} onPress={() => navigation.navigate('AddFillup', { vehicleId })}>
-                <View style={[styles.actionIcon, { backgroundColor: '#F3E5F5' }]}>
+                <View style={[styles.actionIcon, { backgroundColor: '#F5F5F5' }]}>
                     <Fuel size={28} color="#9C27B0" />
                 </View>
                 <Text category="s2" style={styles.actionText}>Log Fuel</Text>
@@ -471,6 +484,29 @@ export default function CarDashboardScreen({ route, navigation }) {
              </View>
           )}
 
+
+          {/* Unresolved Issues Widget */}
+       <View style={styles.widgetHeader}>
+            <Text category="h6">Unresolved Issues</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Services')}> 
+            </TouchableOpacity>
+          </View>
+
+<Layout level="1" style={styles.historyCard}>
+                  {vehicle.issueLogs && vehicle.issueLogs.length > 0 && vehicle.issueLogs.map((log, i) => (
+                <TouchableOpacity key={`issue-${i}`} onPress={() => navigation.navigate('IssueDetail', { vehicleId, issueId: log.id })} onLongPress={() => handleDeleteLog(log.id, true)}>
+                    <View style={[styles.historyRow, { borderLeftColor: theme['color-warning-500'], borderLeftWidth: 4 }]}>
+                        <View style={{flex: 1, paddingRight: 8}}>
+                            <Text category="s2" style={{color: theme['color-warning-700']}} numberOfLines={1}>{log.type} (Issue)</Text>
+                            <Text category="c1" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km • {log.cost ? `€${log.cost.toLocaleString()} ` : 'Cost: N/A'}</Text>
+                        </View>
+                        <ChevronRight size={16} color={theme['text-hint-color']} />
+                    </View>
+                    <Divider />
+                </TouchableOpacity>
+            ))}
+</Layout>
+
           {/* History Widget */}
           <View style={styles.widgetHeader}>
             <Text category="h6">Recent History</Text>
@@ -480,19 +516,6 @@ export default function CarDashboardScreen({ route, navigation }) {
           </View>
           
           <Layout level="1" style={styles.historyCard}>
-            {/* Active Issues First */}
-            {vehicle.issueLogs && vehicle.issueLogs.length > 0 && vehicle.issueLogs.map((log, i) => (
-                <TouchableOpacity key={`issue-${i}`} onPress={() => navigation.navigate('IssueDetail', { vehicleId, issueId: log.id })} onLongPress={() => handleDeleteLog(log.id, true)}>
-                    <View style={[styles.historyRow, { borderLeftColor: theme['color-warning-500'], borderLeftWidth: 4 }]}>
-                        <View style={{flex: 1, paddingRight: 8}}>
-                            <Text category="s2" style={{color: theme['color-warning-700']}} numberOfLines={1}>{log.type} (Issue)</Text>
-                            <Text category="c1" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km</Text>
-                        </View>
-                        <ChevronRight size={16} color={theme['text-hint-color']} />
-                    </View>
-                    <Divider />
-                </TouchableOpacity>
-            ))}
 
             {/* Service Logs */}
             {vehicle.logs.length === 0 && (!vehicle.issueLogs || vehicle.issueLogs.length === 0) ? (
@@ -507,7 +530,7 @@ export default function CarDashboardScreen({ route, navigation }) {
                               <CheckCircle2 size={20} color="#4CAF50" />
                           </View>
                           <View style={{flex: 1, marginLeft: 12, paddingRight: 8}}>
-                              <Text category="s2" numberOfLines={1}>{log.type}</Text>
+                              <Text category="s2" numberOfLines={1}>{log.label}</Text>
                               <Text category="c2" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km</Text>
                           </View>
                           <Text category="s2" status="basic">€{log.cost}</Text>
@@ -693,7 +716,13 @@ export default function CarDashboardScreen({ route, navigation }) {
 
               <View style={styles.costRow}>
                   <Text category="h6">Total</Text>
-                  <Text category="h6" status="primary">€{totalCost.toLocaleString()}</Text>
+                  <Text category="h6" status="primary">€{(totalCost + issueCost).toLocaleString()}</Text>
+              </View>
+
+<View style={{height: 1, backgroundColor: '#F7F9FC', marginVertical: 16}} />
+              <View style={styles.costRow}>
+                  <Text category="h6">Total Spent</Text>
+                  <Text category="h6" status="warning">€{(totalCost).toLocaleString()}</Text>
               </View>
 
               <Button style={{marginTop: 24}} onPress={() => setCostStatsVisible(false)}>Close</Button>
