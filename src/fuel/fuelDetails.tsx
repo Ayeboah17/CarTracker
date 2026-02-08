@@ -22,8 +22,8 @@ export default function FuelDetailsScreen({ route, navigation }) {
     return (
         <Layout style={{ flex: 1 }} level="2">
             <View style={styles.headerContainer}>
-                <Text category="h4" style={{marginTop: 40, marginLeft: 20}}>Fuel Monitor</Text>
-                <Text category="s3" appearance='hint' style={{marginTop: 0, marginLeft: 20}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : ''}</Text>
+                <Text category="h4" style={{marginTop: 20, marginLeft: 0}}>Fuel Monitor</Text>
+                <Text category="s3" appearance='hint' style={{marginTop: 0, marginLeft: 0}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : ''}</Text>
             
             </View>
 
@@ -85,7 +85,7 @@ export default function FuelDetailsScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-    headerContainer: { backgroundColor: 'white', paddingBottom: 20 },
+    headerContainer: { backgroundColor: 'white', paddingBottom: 20, alignItems: 'center' },
     content: { padding: 20 },
     statsRow: { flexDirection: 'row', gap: 16 },
     statCard: { flex: 1, padding: 20, borderRadius: 16, alignItems: 'center', shadowOpacity: 0.05, elevation: 2 },

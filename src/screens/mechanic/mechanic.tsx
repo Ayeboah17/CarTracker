@@ -86,8 +86,8 @@ export default function MechanicScreen({ route, navigation }) {
 
 
  <View style={styles.headerContainer}>
-                      <Text category="h4" style={{marginTop: 40, marginLeft: 20}}>AI Mechanic</Text>
-                      <Text category="s3" appearance='hint' style={{marginTop: 0, marginLeft: 20}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'Consultation'}</Text>
+                      <Text category="h4" style={{marginTop: 20, marginLeft: 0}}>AI Mechanic</Text>
+                      <Text category="s3" appearance='hint' style={{marginTop: 0, marginLeft: 0}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'Consultation'}</Text>
                   </View>
 
 <Divider/>
@@ -161,7 +161,7 @@ export default function MechanicScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  headerContainer: { backgroundColor: 'white', paddingBottom: 20 },
+  headerContainer: { backgroundColor: 'white', paddingBottom: 20, alignItems: 'center' },
   heroContainer: { height: 200, width: '100%', position: 'relative' },
   heroImage: { width: '100%', height: '100%' },
   heroOverlay: { ...StyleSheet.absoluteFillObject },

@@ -133,13 +133,11 @@ export default function GuidesScreen({ route, navigation }) {
 
   return (
     <Layout style={{ flex: 1 }} level="2">
-      <TopNavigation 
-        title={renderTitle} 
-        alignment="center" 
-        accessoryLeft={renderBack} 
-        accessoryRight={renderAdd} 
-        style={{ backgroundColor: 'white' }}
-      />
+
+       <View style={styles.headerContainer}>
+                      <Text category="h4" style={{marginTop: 20,}}>Service Guides</Text>
+                      <Text category="s3" appearance='hint' style={{marginTop: 0}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'Consultation'}</Text>
+                  </View>
       
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         
@@ -147,7 +145,7 @@ export default function GuidesScreen({ route, navigation }) {
         {/* Quick Generate Header */}
         {vehicle && !loading && (
             <View style={styles.quickActionsSection}>
-                <Text category="h6" style={styles.sectionTitle}>Quick Generate</Text>
+                <Text category="h6" style={styles.sectionTitle}>AI Quick Generate</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, paddingHorizontal: 20 }}>
                     <TouchableOpacity style={[styles.quickChip, { backgroundColor: '#E3F2FD' }]} onPress={() => generateGuide("Oil Change")}>
                         <Droplet size={16} color="#2196F3" />
@@ -166,6 +164,11 @@ export default function GuidesScreen({ route, navigation }) {
                 </ScrollView>
             </View>
         )}
+
+        
+                        <View style={{marginVertical: 24, alignItems: 'center'}}>
+                                        <Button onPress={() => handleAddGuide()}>Add Custom Guide</Button>
+                        </View>
 
         {/* Guides List */}
         <Text category="h6" style={[styles.sectionTitle, { marginTop: 24 }]}>Your Library</Text>
@@ -283,6 +286,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 100 },
   selectorWrapper: { marginBottom: 24 },
   sectionTitle: { marginBottom: 12, fontWeight: '700', color: '#222B45' },
+  headerContainer: { backgroundColor: 'white', paddingBottom: 20, alignItems: 'center' },
   
   // Quick Actions
   quickActionsSection: { marginBottom: 8 },

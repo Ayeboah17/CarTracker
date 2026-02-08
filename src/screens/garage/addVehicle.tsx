@@ -156,7 +156,7 @@ export default function AddVehicleScreen({ navigation }) {
     addVehicle(newVehicle);
     
     // Background enrichment
-    const issuePrompt = `Identify 3 common technical issues for a ${newVehicle.year} ${newVehicle.make} ${newVehicle.model}. JSON array: [{"title": "...", "symptoms": "...", "fix": "..."}]`;
+    const issuePrompt = `Identify 3 common issues for a ${newVehicle.year} ${newVehicle.make} ${newVehicle.model} ${newVehicle.engine}  ${newVehicle.trim} and when they usually occur. JSON array: [{"title": "...", "symptoms": "...", "fix": "..."}]`;
     callGemini(issuePrompt, true).then(res => {
         if(res) {
             try {

@@ -314,14 +314,14 @@ export default function CarDashboardScreen({ route, navigation }) {
 
              <TouchableOpacity style={styles.actionTile} onPress={() => navigation.navigate('AddService', { vehicleId })}>
                 <View style={[styles.actionIcon, { backgroundColor: '#F5F5F5' }]}>
-                    <Wrench size={28} color="#4CAF50" />
+                    <Wrench size={28} color="#757575" />
                 </View>
                 <Text category="s2" style={styles.actionText}>Log Service</Text>
              </TouchableOpacity>
              
              <TouchableOpacity style={styles.actionTile} onPress={() => navigation.navigate('AddFillup', { vehicleId })}>
                 <View style={[styles.actionIcon, { backgroundColor: '#F5F5F5' }]}>
-                    <Fuel size={28} color="#9C27B0" />
+                    <Fuel size={28} color="#757575" />
                 </View>
                 <Text category="s2" style={styles.actionText}>Log Fuel</Text>
              </TouchableOpacity>
