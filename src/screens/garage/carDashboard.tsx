@@ -302,10 +302,12 @@ export default function CarDashboardScreen({ route, navigation }) {
                 </View>
                 <View style={{flex: 1}}>
                     <Text category="c2" appearance="hint">Total Spent</Text>
-                    <Text category="h6" numberOfLines={1} adjustsFontSizeToFit>€{totalCost.toLocaleString()}</Text>
+                    <Text category="h6" numberOfLines={1} adjustsFontSizeToFit>{totalCost.toLocaleString()} CZK</Text>
                 </View>
                 </Layout>
             </TouchableOpacity>
+
+            
           </View>
 
           {/* Quick Actions Grid */}
@@ -498,13 +500,15 @@ export default function CarDashboardScreen({ route, navigation }) {
                     <View style={[styles.historyRow, { borderLeftColor: theme['color-warning-500'], borderLeftWidth: 4 }]}>
                         <View style={{flex: 1, paddingRight: 8}}>
                             <Text category="s2" style={{color: theme['color-warning-700']}} numberOfLines={1}>{log.type} (Issue)</Text>
-                            <Text category="c1" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km • {log.cost ? `€${log.cost.toLocaleString()} ` : 'Cost: N/A'}</Text>
+                            <Text category="c1" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km • {log.cost ? `${log.cost.toLocaleString()} CZK` : 'Cost: N/A'}</Text>
                         </View>
                         <ChevronRight size={16} color={theme['text-hint-color']} />
                     </View>
                     <Divider />
                 </TouchableOpacity>
             ))}
+
+            <Text>Total: {issueCost.toLocaleString()} CZK</Text>
 </Layout>
 
           {/* History Widget */}
@@ -533,12 +537,14 @@ export default function CarDashboardScreen({ route, navigation }) {
                               <Text category="s2" numberOfLines={1}>{log.type}</Text>
                               <Text category="c2" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km</Text>
                           </View>
-                          <Text category="s2" status="basic">€{log.cost}</Text>
+                          <Text category="s2" status="basic">{log.cost} CZK</Text>
                       </View>
                       {i < vehicle.logs.length - 1 && <Divider />}
                   </TouchableOpacity>
               ))
             )}
+
+            <Text>Total: {serviceCost.toLocaleString()} CZK</Text>
           </Layout>
 
 
@@ -696,14 +702,7 @@ export default function CarDashboardScreen({ route, navigation }) {
               </View>
               <Divider style={{marginVertical: 12}} />
               
-              <View style={styles.costRow}>
-                  <View style={{flexDirection:'row', alignItems:'center'}}>
-                      <AlertCircle size={16} color="#F44336" style={{marginRight: 8}} />
-                      <Text category="s1">Repairs (Issues)</Text>
-                  </View>
-                  <Text category="s1">€{issueCost.toLocaleString()}</Text>
-              </View>
-              <Divider style={{marginVertical: 12}} />
+
 
               <View style={styles.costRow}>
                   <View style={{flexDirection:'row', alignItems:'center'}}>
@@ -714,16 +713,20 @@ export default function CarDashboardScreen({ route, navigation }) {
               </View>
               <Divider style={{marginVertical: 12}} />
 
-              <View style={styles.costRow}>
-                  <Text category="h6">Total</Text>
-                  <Text category="h6" status="primary">€{(totalCost + issueCost).toLocaleString()}</Text>
+                            <View style={styles.costRow}>
+                  <View style={{flexDirection:'row', alignItems:'center'}}>
+                      <AlertCircle size={16} color="#F44336" style={{marginRight: 8}} />
+                      <Text category="s2">Upcoming Costs / Issues</Text>
+                  </View>
+                  <Text category="s2">€{issueCost.toLocaleString()}</Text>
               </View>
+              <Divider style={{marginVertical: 12}} />
 
-<View style={{height: 1, backgroundColor: '#F7F9FC', marginVertical: 16}} />
               <View style={styles.costRow}>
                   <Text category="h6">Total Spent</Text>
-                  <Text category="h6" status="warning">€{(totalCost).toLocaleString()}</Text>
+                  <Text category="h6" status="primary">€{(totalCost + fuelCost).toLocaleString()}</Text>
               </View>
+
 
               <Button style={{marginTop: 24}} onPress={() => setCostStatsVisible(false)}>Close</Button>
           </Card>

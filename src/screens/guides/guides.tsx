@@ -135,7 +135,7 @@ export default function GuidesScreen({ route, navigation }) {
     <Layout style={{ flex: 1 }} level="2">
 
        <View style={styles.headerContainer}>
-                      <Text category="h4" style={{marginTop: 20,}}>Service Guides</Text>
+                      <Text category="h4" style={{marginTop: 0,}}>Service Guides</Text>
                       <Text category="s3" appearance='hint' style={{marginTop: 0}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'Consultation'}</Text>
                   </View>
       
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 100 },
   selectorWrapper: { marginBottom: 24 },
   sectionTitle: { marginBottom: 12, fontWeight: '700', color: '#222B45' },
-  headerContainer: { backgroundColor: 'white', paddingBottom: 20, alignItems: 'center' },
+  headerContainer: { backgroundColor: 'white', paddingBottom: 10, alignItems: 'center' },
   
   // Quick Actions
   quickActionsSection: { marginBottom: 8 },

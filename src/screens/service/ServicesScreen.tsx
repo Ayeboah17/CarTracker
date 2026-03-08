@@ -42,14 +42,14 @@ export default function ServicesScreen({ route, navigation }) {
   return (
     <Layout style={{ flex: 1 }} level="2">
                   <View style={styles.headerContainer}>
-                      <Text category="h4" style={{marginTop: 20, marginLeft: 0}}>Services</Text>
+                      <Text category="h4" style={{marginTop: 0, marginLeft: 0}}>Services</Text>
                       <Text category="s3" appearance='hint' style={{marginTop: 0, marginLeft: 0}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : ''}</Text>
                       
                   </View>
 
       <Divider />
       
-      <ScrollView contentContainerStyle={styles.content}>
+      <View style={styles.content}>
 
         <View style={styles.statsRow}>
                     <Layout level="1" style={styles.statCard}>
@@ -67,6 +67,8 @@ export default function ServicesScreen({ route, navigation }) {
                 <View style={{marginVertical: 24, alignItems: 'center'}}>
                                 <Button style={{ marginTop: 16 }} onPress={() => navigation.navigate('AddService', { vehicleId })}>Add Service</Button>
                 </View>
+
+                <ScrollView>
 
         {vehicle.logs.length === 0 ? (
             <View style={styles.emptyState}>
@@ -93,7 +95,8 @@ export default function ServicesScreen({ route, navigation }) {
                 </Card>
             ))
         )}
-      </ScrollView>
+        </ScrollView>
+      </View>
     </Layout>
   );
 }
@@ -102,7 +105,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 40 },
   statsRow: { flexDirection: 'row', gap: 16 },
   statCard: { flex: 1, padding: 20, borderRadius: 16, alignItems: 'center', shadowOpacity: 0.05, elevation: 2 },
-  headerContainer: { backgroundColor: 'white', paddingBottom: 20, alignItems: 'center' },
+  headerContainer: { backgroundColor: 'white', paddingBottom: 10, alignItems: 'center' },
   emptyState: { alignItems: 'center', marginTop: 60 },
   card: { marginBottom: 12, borderRadius: 12, borderWidth: 0, elevation: 2, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4 },
   logRow: { flexDirection: 'row', alignItems: 'center' },
