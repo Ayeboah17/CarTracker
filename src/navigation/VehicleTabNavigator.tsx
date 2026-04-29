@@ -56,19 +56,18 @@ export default function VehicleTabNavigator({ route, navigation }) {
 
 const styles = StyleSheet.create({
   tabContainer: {
-    backgroundColor: 'white',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 20,
-    overflow: 'hidden', 
+    backgroundColor: '#fafbff',
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    elevation: 50,
+    overflow: 'hidden',
+     
+    
   },
   bottomNavigation: {
     backgroundColor: 'transparent',
     paddingTop: 12,
-    height: 60,
-  },
+    height: 40,
+    marginBottom:10
+    },
 });

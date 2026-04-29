@@ -64,7 +64,7 @@ export default function CarDashboardScreen({ route, navigation }) {
   const [issueModalVisible, setIssueModalVisible] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState(null);
 
-  // Toggles for UI sections
+  // UI sections
   const [hideIssues, setHideIssues] = useState(false);
   const [hideFeatures, setHideFeatures] = useState(true);
 
@@ -75,7 +75,7 @@ export default function CarDashboardScreen({ route, navigation }) {
       ...(vehicle.customServices || []).map(s => ({ ...s, icon: Wrench }))
   ];
 
-  // --- Handlers ---
+  // Handlers
 
   const handleDeleteVehicle = () => {
     Alert.alert("Delete Vehicle", "Are you sure? This cannot be undone.", [
@@ -165,7 +165,7 @@ export default function CarDashboardScreen({ route, navigation }) {
     setIssueModalVisible(true);
   };
 
-  // --- Import/Export Handlers ---
+  // Import/Export Handlers
 
   const handleExport = async () => {
     try {
@@ -723,8 +723,8 @@ export default function CarDashboardScreen({ route, navigation }) {
               <Divider style={{marginVertical: 12}} />
 
               <View style={styles.costRow}>
-                  <Text category="h6">Total Spent</Text>
-                  <Text category="h6" status="primary">€{(totalCost + fuelCost).toLocaleString()}</Text>
+                  <Text category="h6">Total Cost</Text>
+                  <Text category="h6" status="primary">€{(totalCost + issueCost).toLocaleString()}</Text>
               </View>
 
 

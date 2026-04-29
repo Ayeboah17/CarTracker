@@ -49,7 +49,7 @@ export default function ServicesScreen({ route, navigation }) {
 
       <Divider />
       
-      <View style={styles.content}>
+      <ScrollView style={styles.content}>
 
         <View style={styles.statsRow}>
                     <Layout level="1" style={styles.statCard}>
@@ -96,7 +96,7 @@ export default function ServicesScreen({ route, navigation }) {
             ))
         )}
         </ScrollView>
-      </View>
+      </ScrollView>
     </Layout>
   );
 }
