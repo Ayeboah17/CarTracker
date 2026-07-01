@@ -3,6 +3,7 @@ import { View, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { Layout, Text, Card, useTheme, Divider, TopNavigation, TopNavigationAction, Button } from '@ui-kitten/components';
 import { ArrowLeft, Wrench, CheckCircle2, Trash2, Plus, AlertCircle, Euro } from 'lucide-react-native';
 import { useVehicles } from '@/context/vehicleContext';
+import { useSettings } from '@/context/settingsContext';
 
 export default function ServicesScreen({ route, navigation }) {
   const { vehicleId } = route.params || {};
@@ -39,6 +40,12 @@ export default function ServicesScreen({ route, navigation }) {
      )
   }
 
+      const { currency, units } = useSettings();
+    const currencySymbol = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : currency === 'CZK' ? 'Kč' : '€';
+    const distUnit = units === 'imperial' ? 'mi' : 'km';
+    const volUnit = units === 'imperial' ? 'gal' : 'L';
+    const effUnit = units === 'imperial' ? 'mpg' : 'L/100km';
+
   return (
     <Layout style={{ flex: 1 }} level="2">
                   <View style={styles.headerContainer}>
@@ -59,7 +66,7 @@ export default function ServicesScreen({ route, navigation }) {
                     </Layout>
                     <Layout level="1" style={styles.statCard}>
                         <Euro size={24} color={theme['color-success-500']} />
-                        <Text category="h6" style={{marginTop: 8}}>€{totalCost.toLocaleString()}</Text>
+                        <Text category="h6" style={{marginTop: 8}}>{currencySymbol}{totalCost.toLocaleString()}</Text>
                         <Text category="c2" appearance="hint">Total Spent</Text>
                     </Layout>
                 </View>
@@ -85,11 +92,11 @@ export default function ServicesScreen({ route, navigation }) {
                         </View>
                         <View style={styles.logDetails}>
                             <Text category="s1">{log.type}</Text>
-                            <Text category="c1" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} km</Text>
+                            <Text category="c1" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} {distUnit}</Text>
                             {log.notes ? <Text category="c2" appearance="hint" numberOfLines={1}>{log.notes}</Text> : null}
                         </View>
                         <View style={styles.logRight}>
-                            <Text category="s2" status="primary">€{log.cost}</Text>
+                            <Text category="s2" status="primary">{currencySymbol}{log.cost}</Text>
                         </View>
                     </View>
                 </Card>
@@ -105,7 +112,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 40 },
   statsRow: { flexDirection: 'row', gap: 16 },
   statCard: { flex: 1, padding: 20, borderRadius: 16, alignItems: 'center', shadowOpacity: 0.05, elevation: 2 },
-  headerContainer: { backgroundColor: 'white', paddingBottom: 10, alignItems: 'center' },
+  headerContainer: { paddingBottom: 10, alignItems: 'center',marginTop:35 },
   emptyState: { alignItems: 'center', marginTop: 60 },
   card: { marginBottom: 12, borderRadius: 12, borderWidth: 0, elevation: 2, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4 },
   logRow: { flexDirection: 'row', alignItems: 'center' },

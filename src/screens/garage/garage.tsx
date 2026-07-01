@@ -1,16 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Image, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
-import { Layout, Text, Button, useTheme } from '@ui-kitten/components';
-import { Plus, Settings, ChevronRight, Gauge, Car as CarIcon, Upload, Download } from 'lucide-react-native';
+import { Layout, Text, Button, useTheme, Modal, Card, Input } from '@ui-kitten/components';
+import { Plus, Settings, ChevronRight, Gauge, Car as CarIcon, Upload } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useVehicles } from '@/context/vehicleContext';
 import * as DocumentPicker from 'expo-document-picker';
-// Updated to legacy import to resolve deprecation error
 import * as FileSystem from 'expo-file-system/legacy';
 
 export default function GarageScreen({ navigation }) {
   const { vehicles, addVehicle } = useVehicles();
   const theme = useTheme();
+
+  const [importVisible, setImportVisible] = useState(false);
+  const [importJson, setImportJson] = useState('');
 
   const handleImport = async () => {
       try {
@@ -21,7 +23,6 @@ export default function GarageScreen({ navigation }) {
 
           if (result.canceled) return;
 
-          // Expo Document Picker result structure handling
           const file = result.assets ? result.assets[0] : result;
           
           if (!file.uri) {
@@ -29,7 +30,6 @@ export default function GarageScreen({ navigation }) {
             return;
           }
 
-          // Uses legacy API to read file content
           const fileContent = await FileSystem.readAsStringAsync(file.uri);
           const data = JSON.parse(fileContent);
 
@@ -38,7 +38,6 @@ export default function GarageScreen({ navigation }) {
               return;
           }
           
-          // Create new vehicle entry with unique ID but preserve all other data
           const newVehicle = { 
               ...data,
               id: Date.now().toString(),
@@ -54,18 +53,28 @@ export default function GarageScreen({ navigation }) {
 
   return (
     <Layout style={styles.container} level="2">
-      {/* Modern Header */}
       <View style={styles.header}>
         <View>
           <Text category="h2" style={styles.headerTitle}>My Garage</Text>
           <Text category="s1" appearance="hint">{vehicles.length} Vehicles • Active</Text>
         </View>
-        <TouchableOpacity 
-            style={[styles.settingsBtn, { backgroundColor: theme['background-basic-color-1'] }]}
-            onPress={handleImport}
-        >
-          <Download size={24} color={theme['text-basic-color']} />
-        </TouchableOpacity>
+        
+        {/* Changed this button back to Settings, added a new Import button next to it */}
+        <View style={{flexDirection: 'row', gap: 12}}>
+            <TouchableOpacity 
+                style={[styles.settingsBtn, { backgroundColor: theme['background-basic-color-1'] }]}
+                onPress={handleImport}
+            >
+              <Upload size={20} color={theme['text-basic-color']} />
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+                style={[styles.settingsBtn, { backgroundColor: theme['background-basic-color-1'] }]}
+                onPress={() => navigation.navigate('Settings')}
+            >
+              <Settings size={20} color={theme['text-basic-color']} />
+            </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -124,7 +133,7 @@ export default function GarageScreen({ navigation }) {
                         <View style={styles.mileageContainer}>
                             <Gauge size={16} color="white" />
                             <Text category="s2" style={{ color: 'white', marginLeft: 6 }}>
-                                {vehicle.mileage.toLocaleString()} km
+                                {vehicle.mileage.toLocaleString()}
                             </Text>
                         </View>
                         <View style={styles.arrowBtn}>
@@ -152,7 +161,7 @@ export default function GarageScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 20, paddingTop: 60, backgroundColor: 'white', borderBottomRightRadius: 30, borderBottomLeftRadius: 30, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 5, zIndex: 10 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 20, paddingTop: 60, backgroundColor: 'transparent', zIndex: 10 },
   headerTitle: { fontWeight: '900' },
   settingsBtn: { padding: 12, borderRadius: 16, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
   content: { padding: 20, paddingBottom: 100 },

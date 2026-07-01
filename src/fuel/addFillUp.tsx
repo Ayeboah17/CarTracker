@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, View, StyleSheet } from 'react-native';
-import { Layout, Button, Input, TopNavigation, TopNavigationAction, Divider, Text } from '@ui-kitten/components';
+import { Layout, Button, Input, TopNavigation, TopNavigationAction, Divider, Text, useTheme } from '@ui-kitten/components';
 import { ArrowLeft, Fuel } from 'lucide-react-native';
 import { useVehicles } from '@/context/vehicleContext';
 
@@ -18,6 +18,7 @@ export default function AddFillupScreen({ route, navigation }) {
         pricePerUnit: '',
         mileage: vehicle?.mileage?.toString() || '' 
     });
+    const theme = useTheme()
 
     // Auto-calc helper that uses the new value immediately
     const handleCostCalc = (val, type) => {
@@ -67,11 +68,13 @@ export default function AddFillupScreen({ route, navigation }) {
         navigation.goBack();
     };
 
-    const renderBack = () => <TopNavigationAction icon={<ArrowLeft color="black" />} onPress={() => navigation.goBack()} />;
+     
+
+    const renderBack = () => <TopNavigationAction icon={<ArrowLeft color={theme["text-basic-color"]} />} onPress={() => navigation.goBack()} />;
 
     return (
         <Layout style={{ flex: 1 }}>
-            <TopNavigation title="Add Fill Up" alignment="center" accessoryLeft={renderBack} />
+            <TopNavigation title="Add Fill Up" alignment="center" accessoryLeft={renderBack} style={{marginTop:30}} />
             <Divider />
             <Layout style={{ flex: 1 }} level="2">
                 <ScrollView contentContainerStyle={styles.content}>
@@ -89,7 +92,7 @@ export default function AddFillupScreen({ route, navigation }) {
                     />
                     
                     <Input 
-                        label="Current Odometer (km)" 
+                        label="Current Odometer " 
                         keyboardType="numeric" 
                         value={form.mileage} 
                         onChangeText={t => setForm({...form, mileage: t})} 
@@ -98,14 +101,14 @@ export default function AddFillupScreen({ route, navigation }) {
 
                     <View style={styles.row}>
                         <Input 
-                            label="Volume (L)" 
+                            label="Volume " 
                             keyboardType="numeric" 
                             value={form.volume} 
                             onChangeText={t => handleCostCalc(t, 'volume')} 
                             style={[styles.input, { flex: 1, marginRight: 8 }]} 
                         />
                         <Input 
-                            label="Price/L (€)" 
+                            label="Price" 
                             keyboardType="numeric" 
                             value={form.pricePerUnit} 
                             onChangeText={t => handleCostCalc(t, 'pricePerUnit')} 
@@ -114,7 +117,7 @@ export default function AddFillupScreen({ route, navigation }) {
                     </View>
 
                     <Input 
-                        label="Total Cost (€)" 
+                        label="Total Cost" 
                         keyboardType="numeric" 
                         value={form.cost} 
                         onChangeText={t => handleCostCalc(t, 'cost')} 

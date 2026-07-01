@@ -1,11 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ScrollView, View, KeyboardAvoidingView, Platform, StyleSheet, Image, TouchableOpacity } from 'react-native';
-import { Layout, Text, Button, Input, Spinner, useTheme, TopNavigation, TopNavigationAction, Divider } from '@ui-kitten/components';
+import { Layout, Text, Button, Input, Spinner, useTheme } from '@ui-kitten/components';
 import { MessageSquare, Send, ArrowLeft } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { callGemini } from '@/src/AI/callGemini';
 import { useVehicles } from '@/context/vehicleContext';
-import { Collapsible } from '@/components/ui/collapsible';
 
 export default function MechanicScreen({ route, navigation }) {
   const params = route.params || {};
@@ -24,7 +23,6 @@ export default function MechanicScreen({ route, navigation }) {
     if (vehicle?.chatHistory) {
       setMessages(vehicle.chatHistory);
     }
-
   }, [vehicle]);
 
   const handleSend = async () => {
@@ -38,24 +36,19 @@ export default function MechanicScreen({ route, navigation }) {
     setLoading(true);
 
     const vehicleContext = vehicle 
-      ? `[Car: ${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.engine}.
-       Features: ${vehicle.features?.join(', ') || 'None'}.
-       Current Issues: ${vehicle.issueLogs?.map((log)=>(`notes/symptoms: ${log.notes}, estimated cost: ${log.cost} czk, at around ${log.mileage} km`))}
-      Service History: ${vehicle.logs?.map((log)=>(`type: ${log.type}, notes/symptoms: ${log.notes}, estimated cost: ${log.cost} czk, at around ${log.mileage} km`))}]`
+      ? `Car: ${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.engine}. Features: ${vehicle.features?.join(', ') || 'None'}.`
       : "";
     
     const recentHistory = messages.slice(-3).map(m => `${m.role === 'user' ? 'User' : 'Mechanic'}: ${m.text}`).join('\n');
 
-    const prompt = `You are a car mechanic AI. 
-    Vehicle Context: ${vehicleContext}
-    Chat History with you: ${recentHistory}
+    const prompt = `You are an expert car mechanic AI. 
+    Context: ${vehicleContext}
+    History: ${recentHistory}
     User: "${userMsg.text}"
-    Provide a helpful answer in plain text. Do not use Markdown syntax (no **bold**, ## headers, or tables). Use simple dashes (-) for lists and new lines for spacing.`;
+    Provide a concise, helpful answer in plain text. Do not use Markdown syntax (no **bold**, ## headers, or tables). Use simple dashes (-) for lists and new lines for spacing.`;
     
-    console.log(prompt)
     const responseText = await callGemini(prompt);
     setLoading(false);
-
     
     const aiMsg = { 
         role: 'ai', 
@@ -67,8 +60,7 @@ export default function MechanicScreen({ route, navigation }) {
     if (vehicleId) addChatMessage(vehicleId, aiMsg);
   };
 
-  {
-    /*const renderBack = () => (
+  const renderBack = () => (
     <TouchableOpacity 
       style={styles.roundButton} 
       onPress={() => navigation.goBack()}
@@ -76,21 +68,26 @@ export default function MechanicScreen({ route, navigation }) {
       <ArrowLeft color="white" size={24} />
     </TouchableOpacity>
   );
-  */}
-    const renderBack = () => <TopNavigationAction icon={<ArrowLeft color="black"/>} onPress={() => navigation.goBack()} />;
-  
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#F2F6FF' }}>
+    <Layout level="2" style={{ flex: 1 }}>
       {/* Hero Header */}
-
-
- <View style={styles.headerContainer}>
-                      <Text category="h4" style={{marginTop: 0, marginLeft: 0}}>AI Mechanic</Text>
-                      <Text category="s3" appearance='hint' style={{marginTop: 0, marginLeft: 0}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'Consultation'}</Text>
-                  </View>
-
-<Divider/>
+      <View style={styles.heroContainer}>
+          <Image source={{ uri: vehicle?.image }} style={styles.heroImage} />
+          <LinearGradient
+            colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.8)']}
+            style={styles.heroOverlay}
+          />
+          <View style={styles.heroNav}>
+            {renderBack()}
+          </View>
+          <View style={styles.heroContent}>
+            <Text category="h3" style={{ color: 'white' }}>AI Mechanic</Text>
+            <Text category="s1" style={{ color: 'rgba(255,255,255,0.8)' }}>
+                {vehicle ? `${vehicle.make} ${vehicle.model}` : 'Consultation'}
+            </Text>
+          </View>
+      </View>
 
       {/* Chat Body */}
       <View style={styles.bodyContent}>
@@ -118,7 +115,7 @@ export default function MechanicScreen({ route, navigation }) {
                   styles.bubble, 
                   { 
                     alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
-                    backgroundColor: msg.role === 'user' ? theme['color-primary-500'] : '#F7F9FC',
+                    backgroundColor: msg.role === 'user' ? theme['color-primary-500'] : theme['background-basic-color-1'],
                     borderBottomRightRadius: msg.role === 'user' ? 4 : 20,
                     borderBottomLeftRadius: msg.role === 'ai' ? 4 : 20,
                   }
@@ -130,15 +127,15 @@ export default function MechanicScreen({ route, navigation }) {
               ))}
               
               {loading && (
-                <View style={[styles.bubble, { alignSelf: 'flex-start', backgroundColor: '#F7F9FC', borderBottomLeftRadius: 4, flexDirection: 'row', alignItems: 'center' }]}>
+                <View style={[styles.bubble, { alignSelf: 'flex-start', backgroundColor: theme['background-basic-color-1'], borderBottomLeftRadius: 4, flexDirection: 'row', alignItems: 'center' }]}>
                   <Spinner size='tiny' />
                   <Text appearance="hint" style={{ marginLeft: 8 }}>Analyzing...</Text>
                 </View>
               )}
             </ScrollView>
 
-            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} >
-              <Layout level="1" style={styles.inputBar}>
+            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0}>
+              <Layout level="1" style={[styles.inputBar, { borderTopColor: theme['border-basic-color-3'] }]}>
                 <Input
                   placeholder="Type a message..."
                   value={input}
@@ -156,12 +153,11 @@ export default function MechanicScreen({ route, navigation }) {
             </KeyboardAvoidingView>
         </Layout>
       </View>
-    </View>
+    </Layout>
   );
 }
 
 const styles = StyleSheet.create({
-  headerContainer: { backgroundColor: 'white', paddingBottom: 10, alignItems: 'center' },
   heroContainer: { height: 200, width: '100%', position: 'relative' },
   heroImage: { width: '100%', height: '100%' },
   heroOverlay: { ...StyleSheet.absoluteFillObject },
@@ -169,8 +165,8 @@ const styles = StyleSheet.create({
   roundButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.3)', alignItems: 'center', justifyContent: 'center' },
   heroContent: { position: 'absolute', bottom: 30, left: 24 },
   
-  bodyContent: { flex: 1, marginTop: 0 },
-  chatContainer: { flex: 1, overflow: 'hidden' },
+  bodyContent: { flex: 1, marginTop: -24 },
+  chatContainer: { flex: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' },
   
   emptyState: { alignItems: 'center', marginTop: 60, opacity: 0.8 },
   iconCircle: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },

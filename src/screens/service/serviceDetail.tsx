@@ -1,107 +1,239 @@
-import React from 'react';
-import { ScrollView, View, StyleSheet, Alert } from 'react-native';
-import { Layout, Text, TopNavigation, TopNavigationAction, Divider, Card, useTheme } from '@ui-kitten/components';
-import { ArrowLeft, Trash2, Wrench, Calendar, Gauge, Euro, FileText } from 'lucide-react-native';
-import { useVehicles } from '@/context/vehicleContext';
+import { useSettings } from "@/context/settingsContext";
+import { useVehicles } from "@/context/vehicleContext";
+import {
+    Button,
+    Layout,
+    Text,
+    TopNavigation,
+    TopNavigationAction,
+    useTheme
+} from "@ui-kitten/components";
+import {
+    ArrowLeft,
+    Calendar,
+    Coins,
+    DollarSign,
+    Euro,
+    FileText,
+    Gauge,
+    PoundSterling,
+    Trash2,
+    Wrench,
+} from "lucide-react-native";
+import React from "react";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 
 export default function ServiceDetailScreen({ route, navigation }) {
-    const { vehicleId, logId } = route.params;
-    const { vehicles, deleteServiceLog } = useVehicles();
-    const theme = useTheme();
+  const { vehicleId, logId } = route.params;
+  const { vehicles, deleteServiceLog } = useVehicles();
+  const { currency, units } = useSettings();
+  const theme = useTheme();
 
-    const vehicle = vehicles.find(v => v.id === vehicleId);
-    const log = vehicle?.logs?.find(l => l.id === logId);
+  const vehicle = vehicles.find((v) => v.id === vehicleId);
+  const log = vehicle?.logs?.find((l) => l.id === logId);
 
-    if (!vehicle || !log) return null;
+  if (!vehicle || !log) return null;
 
-    const handleDelete = () => {
-        Alert.alert(
-            "Delete Service Log",
-            "Are you sure you want to delete this service record? Mileage stats may be recalculated.",
-            [
-                { text: "Cancel", style: "cancel" },
-                { 
-                    text: "Delete", 
-                    style: "destructive", 
-                    onPress: () => {
-                        deleteServiceLog(vehicleId, logId);
-                        navigation.goBack();
-                    }
-                }
-            ]
-        );
-    };
+  const currencySymbol =
+    currency === "USD"
+      ? "$"
+      : currency === "GBP"
+        ? "£"
+        : currency === "CZK"
+          ? "Kč"
+          : "€";
+  const distUnit = units === "imperial" ? "mi" : "km";
+  const CurrencyIcon =
+    currency === "USD"
+      ? DollarSign
+      : currency === "GBP"
+        ? PoundSterling
+        : currency === "CZK"
+          ? Coins
+          : Euro;
 
-    const renderBackAction = () => (
-        <TopNavigationAction icon={<ArrowLeft color="black" />} onPress={() => navigation.goBack()} />
-    );
+  const handleDelete = () => {
+    Alert.alert("Delete Record", "This action cannot be undone.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => {
+          deleteServiceLog(vehicleId, logId);
+          navigation.goBack();
+        },
+      },
+    ]);
+  };
 
-    const renderRightAction = () => (
-        <TopNavigationAction icon={<Trash2 color={theme['color-danger-500']} />} onPress={handleDelete} />
-    );
+  const renderBackAction = () => (
+    <TopNavigationAction
+      icon={<ArrowLeft color={theme["text-basic-color"]} />}
+      onPress={() => navigation.goBack()}
+    />
+  );
 
-    return (
-        <Layout style={{ flex: 1 }}>
-            <TopNavigation 
-                title="Service Details" 
-                alignment="center" 
-                accessoryLeft={renderBackAction} 
-                accessoryRight={renderRightAction}
-            />
-            <Divider />
-            <ScrollView contentContainerStyle={styles.content}>
-                
-                <Card style={[styles.card, { borderColor: theme['color-success-500'] }]}>
-                    <View style={styles.headerRow}>
-                        <Wrench size={24} color={theme['color-success-500']} />
-                        <Text category="h5" style={{ marginLeft: 12 }}>{log.type}</Text>
-                    </View>
-                    <View style={styles.dateRow}>
-                        <Calendar size={16} color={theme['text-hint-color']} />
-                        <Text category="s1" appearance="hint" style={{ marginLeft: 6 }}>
-                            {new Date(log.date).toLocaleDateString()}
-                        </Text>
-                    </View>
-                </Card>
+  return (
+    <Layout style={styles.container} level="2">
+      <TopNavigation
+        alignment="center"
+        accessoryLeft={renderBackAction}
+        style={{ backgroundColor: "transparent" }}
+      />
 
-                <View style={styles.row}>
-                    <Card style={[styles.statCard, { marginRight: 8 }]}>
-                        <View style={styles.iconTitle}>
-                            <Gauge size={16} color={theme['text-hint-color']} />
-                            <Text category="c2" appearance="hint" style={{marginLeft: 4}}>Mileage</Text>
-                        </View>
-                        <Text category="s1">{log.mileage.toLocaleString()} km</Text>
-                    </Card>
-                    <Card style={[styles.statCard, { marginLeft: 8 }]}>
-                        <View style={styles.iconTitle}>
-                            <Euro size={16} color={theme['text-hint-color']} />
-                            <Text category="c2" appearance="hint" style={{marginLeft: 4}}>Cost</Text>
-                        </View>
-                        <Text category="s1">€{log.cost}</Text>
-                    </Card>
-                </View>
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* Header Card */}
+        <View style={styles.headerContainer}>
+          <View
+            style={[
+              styles.iconCircle,
+              { backgroundColor: theme["color-success-100"] },
+            ]}
+          >
+            <Wrench size={32} color={theme["color-success-600"]} />
+          </View>
+          <Text category="h4" style={styles.title}>
+            {log.type}
+          </Text>
+          <View style={styles.dateChip}>
+            <Calendar size={14} color={theme["text-hint-color"]} />
+            <Text category="c1" appearance="hint" style={{ marginLeft: 6 }}>
+              {new Date(log.date).toLocaleDateString(undefined, {
+                weekday: "long",
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </Text>
+          </View>
+        </View>
 
-                <Layout level="2" style={styles.section}>
-                    <View style={styles.sectionHeader}>
-                        <FileText size={16} color={theme['text-basic-color']} />
-                        <Text category="h6" style={{ marginLeft: 8 }}>Notes</Text>
-                    </View>
-                    <Text category="p1" style={{ lineHeight: 24 }}>{log.notes || "No notes provided."}</Text>
-                </Layout>
+        {/* Stats Row */}
+        <View style={styles.statsRow}>
+          <Layout level="1" style={styles.statCard}>
+            <View
+              style={[
+                styles.statIcon,
+                { backgroundColor: theme["color-primary-100"] },
+              ]}
+            >
+              <Gauge size={20} color={theme["color-primary-600"]} />
+            </View>
+            <View>
+              <Text category="c2" appearance="hint">
+                Mileage
+              </Text>
+              <Text category="h6">
+                {log.mileage.toLocaleString()}{" "}
+                <Text category="c1">{distUnit}</Text>
+              </Text>
+            </View>
+          </Layout>
 
-            </ScrollView>
+          <Layout level="1" style={styles.statCard}>
+            <View
+              style={[
+                styles.statIcon,
+                { backgroundColor: theme["color-warning-100"] },
+              ]}
+            >
+              <CurrencyIcon size={20} color={theme["color-warning-600"]} />
+            </View>
+            <View>
+              <Text category="c2" appearance="hint">
+                Cost
+              </Text>
+              <Text category="h6">
+                {currencySymbol}
+                {log.cost}
+              </Text>
+            </View>
+          </Layout>
+        </View>
+
+        {/* Notes Section */}
+        <Layout level="1" style={styles.notesCard}>
+          <View style={styles.sectionHeader}>
+            <FileText size={18} color={theme["text-hint-color"]} />
+            <Text
+              category="s1"
+              style={{ marginLeft: 8, color: theme["text-hint-color"] }}
+            >
+              Service Notes
+            </Text>
+          </View>
+          <Text category="p1" style={styles.notesText}>
+            {log.notes || "No additional notes provided for this service."}
+          </Text>
         </Layout>
-    );
+
+        <Button
+          appearance="ghost"
+          status="danger"
+          accessoryLeft={<Trash2 size={20} color={theme["color-danger-500"]} />}
+          onPress={handleDelete}
+          style={styles.deleteBtn}
+        >
+          Delete Record
+        </Button>
+      </ScrollView>
+    </Layout>
+  );
 }
 
 const styles = StyleSheet.create({
-    content: { padding: 24 },
-    card: { marginBottom: 24, borderLeftWidth: 6 },
-    headerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-    dateRow: { flexDirection: 'row', alignItems: 'center' },
-    section: { padding: 16, borderRadius: 8, marginBottom: 24 },
-    sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-    row: { flexDirection: 'row', marginBottom: 24 },
-    statCard: { flex: 1, padding: 16 },
-    iconTitle: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 }
+  container: { flex: 1 },
+  content: { padding: 24, paddingBottom: 40 },
+  headerContainer: { alignItems: "center", marginBottom: 32 },
+  iconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 5,
+  },
+  title: { fontWeight: "800", marginBottom: 8, textAlign: "center" },
+  dateChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(143, 155, 179, 0.24)",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  statsRow: { flexDirection: "row", gap: 16, marginBottom: 24 },
+  statCard: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 16,
+    borderRadius: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  statIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  notesCard: { padding: 24, borderRadius: 24, minHeight: 150 },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  notesText: { lineHeight: 24,},
+  deleteBtn: { marginTop: 32 },
 });

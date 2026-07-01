@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { ScrollView, View, StyleSheet } from 'react-native';
-import { Layout, Button, Input, TopNavigation, TopNavigationAction, Divider } from '@ui-kitten/components';
+import { Layout, Button, Input, TopNavigation, TopNavigationAction, Divider, useTheme } from '@ui-kitten/components';
 import { ArrowLeft } from 'lucide-react-native';
 import { useVehicles } from '@/context/vehicleContext';
+import { useSettings } from '@/context/settingsContext';
 import SimpleSelect from '@/components/ui/SimpleSelect';
 
 const ISSUE_TYPES = [
@@ -22,7 +23,11 @@ const ISSUE_TYPES = [
 export default function AddIssueScreen({ route, navigation }) {
     const { vehicleId } = route.params;
     const { addIssueLog } = useVehicles();
+    const { currency, units } = useSettings();
     const [form, setForm] = useState({ type: '', date: new Date().toISOString().split('T')[0], cost: '', mileage: '', notes: '' });
+
+    const currencySymbol = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : currency === 'CZK' ? 'Kč' : '€';
+    const distUnit = units === 'imperial' ? 'mi' : 'km';
 
     const handleSave = () => {
         if (!form.type) return;
@@ -38,11 +43,13 @@ export default function AddIssueScreen({ route, navigation }) {
         navigation.goBack();
     };
 
-    const renderBack = () => <TopNavigationAction icon={<ArrowLeft color="black" />} onPress={() => navigation.goBack()} />;
+    const theme = useTheme()
+    
+    const renderBack = () => <TopNavigationAction icon={<ArrowLeft color={theme["text-basic-color"]} />} onPress={() => navigation.goBack()} />;
 
     return (
         <Layout style={{ flex: 1 }}>
-            <TopNavigation title="Log Issue" alignment="center" accessoryLeft={renderBack} />
+            <TopNavigation title="Log Issue" alignment="center" accessoryLeft={renderBack} style={{marginTop:30}} />
             <Divider />
             <Layout style={{ flex: 1 }} level="2">
                 <ScrollView contentContainerStyle={styles.content}>
@@ -61,7 +68,7 @@ export default function AddIssueScreen({ route, navigation }) {
                           style={[styles.input, { flex: 1, marginRight: 8 }]} 
                         />
                         <Input 
-                          label="Est. Cost (€)" 
+                          label={`Est. Cost (${currencySymbol})`} 
                           keyboardType="numeric" 
                           value={form.cost} 
                           onChangeText={t => setForm({...form, cost: t})} 
@@ -70,7 +77,7 @@ export default function AddIssueScreen({ route, navigation }) {
                     </View>
 
                     <Input 
-                      label="Mileage (km)" 
+                      label={`Mileage (${distUnit})`} 
                       keyboardType="numeric" 
                       value={form.mileage} 
                       onChangeText={t => setForm({...form, mileage: t})} 

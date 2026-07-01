@@ -19,25 +19,33 @@ export const VehicleProvider = ({ children }) => {
   }, [vehicles]);
 
   // --- Fuel Calculation Helper ---
-  const calculateEfficiency = (logs) => {
-     if (!logs || logs.length < 2) return 0;
+  const calculateEfficiency = (logs, currentMileage) => {
+     if (!logs || logs.length === 0) return 0;
+     
      // Sort by mileage asc
      const sorted = [...logs].sort((a, b) => a.mileage - b.mileage);
-     let totalDist = 0;
-     let totalVol = 0;
      
-     // Skip first log for calc as we need a previous point to measure distance from
+     let totalVol = 0;
+     // Standard log-to-log volume (ignoring the first initial fill-up volume)
      for (let i = 1; i < sorted.length; i++) {
-         const dist = sorted[i].mileage - sorted[i - 1].mileage;
-         if (dist > 0) {
-             totalDist += dist;
-             totalVol += sorted[i].volume;
-         }
+         totalVol += sorted[i].volume;
+     }
+
+     // If there is only 1 log, we use its volume directly as a rough approximation
+     if (sorted.length === 1) {
+         totalVol = sorted[0].volume;
+     }
+
+     // Total distance is based on current mileage minus the very first log's mileage
+     const firstLogMileage = sorted[0].mileage;
+     const distance = Math.max(currentMileage - firstLogMileage, 0);
+
+     // L/100km
+     if (distance > 0 && totalVol > 0) {
+         return (totalVol / distance) * 100;
      }
      
-     // L/100km
-     if (totalDist === 0) return 0;
-     return (totalVol / totalDist) * 100;
+     return 0;
   };
 
   // --- Core CRUD ---
@@ -63,10 +71,12 @@ export const VehicleProvider = ({ children }) => {
       if (v.id === id) {
         const updatedVehicle = { ...v, ...updates };
         
-        // Recalculate fuel efficiency if logs or mileage data might have changed in the update
-        // (Even if just metadata changed, running this is safe and ensures consistency)
+        // Recalculate fuel efficiency if logs or mileage data changed
         if (updatedVehicle.fuelLogs && updatedVehicle.fuelLogs.length > 0) {
-            updatedVehicle.fuelEfficiency = calculateEfficiency(updatedVehicle.fuelLogs);
+            updatedVehicle.fuelEfficiency = calculateEfficiency(
+                updatedVehicle.fuelLogs, 
+                updatedVehicle.mileage
+            );
         }
         
         return updatedVehicle;
@@ -162,13 +172,14 @@ export const VehicleProvider = ({ children }) => {
       }));
   };
 
-  const addCustomService = (vehicleId, serviceName, interval) => {
+  const addCustomService = (vehicleId, serviceName, interval, type = 'km') => {
     setVehicles(prev => prev.map(v => {
       if (v.id === vehicleId) {
         const newService = { 
             label: serviceName, 
             key: serviceName.toLowerCase().replace(/\s+/g, '_'), 
-            interval: parseInt(interval) || 0
+            interval: parseInt(interval) || 0,
+            type: type // Supports 'km' or 'months'
         };
         return {
           ...v,
@@ -177,6 +188,26 @@ export const VehicleProvider = ({ children }) => {
         };
       }
       return v;
+    }));
+  };
+
+  const deleteCustomService = (vehicleId, serviceKey) => {
+    setVehicles(prev => prev.map(v => {
+        if (v.id === vehicleId) {
+            // Remove the service from customServices array
+            const newCustomServices = (v.customServices || []).filter(s => s.key !== serviceKey);
+            
+            // Remove the corresponding interval from customIntervals object
+            const newCustomIntervals = { ...v.customIntervals };
+            delete newCustomIntervals[serviceKey];
+            
+            return {
+                ...v,
+                customServices: newCustomServices,
+                customIntervals: newCustomIntervals
+            };
+        }
+        return v;
     }));
   };
 
@@ -195,11 +226,12 @@ export const VehicleProvider = ({ children }) => {
       setVehicles(prev => prev.map(v => {
           if (v.id === vehicleId) {
               const newLogs = [log, ...(v.fuelLogs || [])];
-              const efficiency = calculateEfficiency(newLogs);
+              const newMileage = Math.max(v.mileage || 0, log.mileage);
+              const efficiency = calculateEfficiency(newLogs, newMileage);
               
               return {
                   ...v,
-                  mileage: Math.max(v.mileage, log.mileage),
+                  mileage: newMileage,
                   fuelLogs: newLogs,
                   fuelEfficiency: efficiency
               };
@@ -212,7 +244,7 @@ export const VehicleProvider = ({ children }) => {
       setVehicles(prev => prev.map(v => {
           if (v.id === vehicleId) {
               const newLogs = (v.fuelLogs || []).filter(l => l.id !== logId);
-              const efficiency = calculateEfficiency(newLogs);
+              const efficiency = calculateEfficiency(newLogs, v.mileage);
               return { ...v, fuelLogs: newLogs, fuelEfficiency: efficiency };
           }
           return v;
@@ -231,6 +263,7 @@ export const VehicleProvider = ({ children }) => {
         deleteIssueLog, 
         updateServiceInterval,
         addCustomService,
+        deleteCustomService,
         addChatMessage,
         addFuelLog,
         deleteFuelLog

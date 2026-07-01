@@ -1,8 +1,8 @@
-const API_KEY = "AIzaSyAIi1t3WffEIGg3ROfH7RQU1HWtlQPIzsA"; 
+const API_KEY = "AIzaSyAIi1t3WffEIGg3ROfH7RQU1HWtlQPIzsA";
 
 export const callGemini = async (prompt, isJson = false) => {
   const delays = [1000, 2000, 4000];
-  
+
   for (let i = 0; i <= delays.length; i++) {
     try {
       const response = await fetch(
@@ -16,10 +16,14 @@ export const callGemini = async (prompt, isJson = false) => {
               responseMimeType: isJson ? "application/json" : "text/plain",
             },
           }),
-        }
+        },
       );
 
       if (!response.ok) {
+        // FIXED: Actually read the error message from Google so we can debug it!
+        const errorText = await response.text();
+        console.error(`Gemini API Error (${response.status}):`, errorText);
+
         if (
           response.status >= 400 &&
           response.status < 500 &&
@@ -33,6 +37,7 @@ export const callGemini = async (prompt, isJson = false) => {
       const data = await response.json();
       return data.candidates?.[0]?.content?.parts?.[0]?.text || null;
     } catch (error) {
+      console.error("Fetch attempt failed:", error.message);
       if (i === delays.length) return null;
       await new Promise((resolve) => setTimeout(resolve, delays[i]));
     }

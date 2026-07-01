@@ -3,6 +3,7 @@ import { ScrollView, View, StyleSheet } from 'react-native';
 import { Layout, Text, Button, Input, TopNavigation, TopNavigationAction, Divider, useTheme } from '@ui-kitten/components';
 import { ArrowLeft, Trash2, Plus } from 'lucide-react-native';
 import { useVehicles } from '@/context/vehicleContext';
+import { useSettings } from '@/context/settingsContext';
 
 export default function EditCarScreen({ route, navigation }) {
   const { vehicleId } = route.params;
@@ -50,11 +51,18 @@ export default function EditCarScreen({ route, navigation }) {
 
   const renderBack = () => <TopNavigationAction icon={<ArrowLeft color="black"/>} onPress={() => navigation.goBack()} />;
 
+      const { currency, units } = useSettings();
+
+    const currencySymbol = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : currency === 'CZK' ? 'Kč' : '€';
+    const distUnit = units === 'imperial' ? 'mi' : 'km';
+    const volUnit = units === 'imperial' ? 'gal' : 'L';
+    const effUnit = units === 'imperial' ? 'mpg' : 'L/100km';
+
   if (!vehicle) return null;
 
   return (
     <Layout style={{ flex: 1 }}>
-      <TopNavigation title="Edit Details" alignment="center" accessoryLeft={renderBack} />
+      <TopNavigation title="Edit Details" alignment="center" accessoryLeft={renderBack}  style={{marginTop:30}}/>
       <Divider />
       
       <ScrollView contentContainerStyle={{ padding: 24 }}>
@@ -102,7 +110,7 @@ export default function EditCarScreen({ route, navigation }) {
         <Text category="h6" style={{ marginBottom: 16 }}>Specs & Stats</Text>
         
         <Input 
-          label="Odometer (km)"
+          label={`Odometer (${distUnit})`}
           value={mileage} 
           onChangeText={setMileage} 
           keyboardType="numeric" 
@@ -110,7 +118,7 @@ export default function EditCarScreen({ route, navigation }) {
         />
 
         <Input 
-          label="Fuel Tank Size (L)"
+          label={`Fuel Tank Size (${volUnit})`}
           value={tankSize} 
           onChangeText={setTankSize} 
           keyboardType="numeric" 

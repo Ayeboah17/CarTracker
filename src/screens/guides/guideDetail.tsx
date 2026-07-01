@@ -4,6 +4,7 @@ import { Layout, Text, TopNavigation, TopNavigationAction, Divider, useTheme, In
 import { ArrowLeft, FileText, DownloadCloud, Trash2, Edit3, Save, Lightbulb, Plus, X, Wrench, CheckCircle } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useVehicles } from '@/context/vehicleContext';
+import * as Sharing from 'expo-sharing';
 
 export default function GuideDetailScreen({ route, navigation }) {
     const { guide: paramGuide } = route.params;
@@ -102,12 +103,20 @@ export default function GuideDetailScreen({ route, navigation }) {
         </View>
     );
 
-    const openPdf = (uri) => {
-        Linking.openURL(uri).catch(err => console.error("Couldn't load page", err));
-    };
+const openPdf = async (uri) => {
+    try {
+        if (await Sharing.isAvailableAsync()) {
+            await Sharing.shareAsync(uri);
+        } else {
+            Alert.alert("Error", "PDF viewing/sharing is not supported on this device.");
+        }
+    } catch (err) {
+        Alert.alert("Error", "Could not open the PDF.");
+    }
+};
 
     return (
-        <View style={{ flex: 1, backgroundColor: '#F7F9FC' }}>
+        <Layout style={{ flex: 1,}}>
             {/* Hero Header */}
             <View style={styles.heroContainer}>
                 {isEditing?(
@@ -335,7 +344,7 @@ export default function GuideDetailScreen({ route, navigation }) {
                 </View>
 
             </ScrollView>
-        </View>
+        </Layout>
     );
 }
 
@@ -343,7 +352,7 @@ const styles = StyleSheet.create({
     heroContainer: { height: 200, width: '100%', position: 'relative' },
     heroImage: { width: '100%', height: '100%' },
     heroOverlay: { ...StyleSheet.absoluteFillObject },
-    heroNav: { position: 'absolute', top: 30, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 10 },
+    heroNav: { position: 'absolute', top: 35, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 10 },
     headerBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
     
     heroContent: { position: 'absolute', bottom: 30, left: 24, right: 24 },
@@ -351,7 +360,7 @@ const styles = StyleSheet.create({
 
     content: { padding: 20, paddingBottom: 60, marginTop: 20 },
     section: { marginBottom: 24 },
-    sectionHeader: { marginBottom: 12, fontWeight: '700', color: '#222B45' },
+    sectionHeader: { marginBottom: 12, fontWeight: '700', },
     rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
 
     card: { padding: 20, borderRadius: 16, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },

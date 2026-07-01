@@ -4,23 +4,22 @@ import { BottomNavigation, BottomNavigationTab, useTheme, Layout, Text } from '@
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Car, Wrench, Fuel, Sparkles, BookOpen, ArrowLeft, ClipboardList } from 'lucide-react-native';
-import CarDashboardScreen from '../screens/garage/carDashboard';
-import ServicesScreen from '../screens/service/ServicesScreen';
+
+// Screens
+import CarDashboardScreen from '../screens/garage/carDashboard'
 import FuelDetailsScreen from '../fuel/fuelDetails';
 import MechanicScreen from '../screens/mechanic/mechanic';
 import GuidesScreen from '../screens/guides/guides';
-
-// Screens
-
+import ServicesScreen from '../screens/service/ServicesScreen';
 
 const Tab = createBottomTabNavigator();
 
-const VehicleTabBar = ({ navigation, state, descriptors }) => {
+const VehicleTabBar = ({ navigation, state, descriptors }:any) => {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.tabContainer, { paddingBottom: insets.bottom }]}>
+    <View style={[styles.tabContainer, { paddingBottom: insets.bottom, backgroundColor: theme['background-basic-color-1'] }]}>
       <BottomNavigation
         selectedIndex={state.index}
         onSelect={index => navigation.navigate(state.routeNames[index])}
@@ -37,7 +36,7 @@ const VehicleTabBar = ({ navigation, state, descriptors }) => {
   );
 };
 
-export default function VehicleTabNavigator({ route, navigation }) {
+export default function VehicleTabNavigator({ route, navigation }:any) {
     const { vehicleId } = route.params;
 
     return (
@@ -56,18 +55,19 @@ export default function VehicleTabNavigator({ route, navigation }) {
 
 const styles = StyleSheet.create({
   tabContainer: {
-    backgroundColor: '#fafbff',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    elevation: 50,
-    overflow: 'hidden',
-     
-    
+    backgroundColor: 'white',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 20,
+    overflow: 'hidden', 
   },
   bottomNavigation: {
     backgroundColor: 'transparent',
     paddingTop: 12,
-    height: 40,
-    marginBottom:10
-    },
+    height: 60,
+  },
 });
