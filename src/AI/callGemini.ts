@@ -20,7 +20,6 @@ export const callGemini = async (prompt, isJson = false) => {
       );
 
       if (!response.ok) {
-        // FIXED: Actually read the error message from Google so we can debug it!
         const errorText = await response.text();
         console.error(`Gemini API Error (${response.status}):`, errorText);
 

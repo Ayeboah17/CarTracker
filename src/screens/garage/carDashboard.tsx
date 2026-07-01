@@ -472,7 +472,7 @@ export default function CarDashboardScreen({ route, navigation }) {
                       if (kmProgress > timeProgress) {
                           displayRemaining = `${kmRemaining.toLocaleString()}${distUnit} left`;
                       } else {
-                          displayRemaining = timeRemainingDays > 60 ? `${Math.floor(timeRemainingDays/30.44)}mo left` : `${timeRemainingDays} days left`;
+                          displayRemaining = timeRemainingDays > 30 ? `${Math.floor(timeRemainingDays/30.44)}mo left` : `${timeRemainingDays} days left`;
                       }
                   }
               } else if (intervalKm) {

@@ -10,7 +10,7 @@ import {
   Text,
   TopNavigation,
   TopNavigationAction,
-  useTheme
+  useTheme,
 } from "@ui-kitten/components";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
@@ -28,7 +28,7 @@ import {
   FileText,
   Hammer,
   Plus,
-  Wrench
+  Wrench,
 } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import {
@@ -155,42 +155,24 @@ export default function GuidesScreen({ route, navigation }) {
       return;
     }
 
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: "application/pdf",
-        copyToCacheDirectory: true,
-      });
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const file = result.assets[0];
-        // Move the file out of the temporary cache and into persistent storage
-        const fileExt = file.name.split(".").pop() || "pdf";
-        const newUri =
-          FileSystem.documentDirectory + `guide_pdf_${Date.now()}.${fileExt}`;
+    const newGuide = {
+      id: Date.now().toString(),
+      title: "New Guide",
+      time: "N/A",
+      difficulty: "Manual",
+      tools: [],
+      parts: [],
+      steps: ["Edit Steps"],
+      recommendations: [],
+      image:
+        "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=800&q=80",
+      pdfs: [],
+    };
 
-        await FileSystem.copyAsync({ from: file.uri, to: newUri });
-
-        const newGuide = {
-          id: Date.now().toString(),
-          title: file.name.replace(".pdf", ""),
-          time: "N/A",
-          difficulty: "Manual",
-          tools: [],
-          parts: [],
-          steps: ["Please refer to the attached PDF manual."],
-          recommendations: [],
-          image:
-            "https://images.unsplash.com/photo-1544725176-7c40e5a71c5e?auto=format&fit=crop&w=800&q=80",
-          pdfs: [{ name: file.name, uri: newUri }],
-        };
-
-        const updatedGuides = [newGuide, ...guides];
-        setGuides(updatedGuides);
-        updateVehicle(vehicle.id, { savedGuides: updatedGuides });
-        Alert.alert("Success", "PDF manual added as a new guide.");
-      }
-    } catch (err) {
-      Alert.alert("Error", "Could not pick file.");
-    }
+    const updatedGuides = [newGuide, ...guides];
+    setGuides(updatedGuides);
+    updateVehicle(vehicle.id, { savedGuides: updatedGuides });
+    Alert.alert("Success", "New guide added.");
   };
 
   const openPdf = async (uri) => {
