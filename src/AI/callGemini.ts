@@ -1,12 +1,19 @@
-const apiKey = process.env.EXPO_API_KEY
-
 export const callGemini = async (prompt, isJson = false) => {
   const delays = [1000, 2000, 4000];
 
   for (let i = 0; i <= delays.length; i++) {
     try {
+      const apiKey = process.env.EXPO_PUBLIC_API_KEY;
+      
+      if (!apiKey) {
+        console.error("Missing EXPO_PUBLIC_API_KEY in environment variables.");
+        return null;
+      }
+
+      console.log(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`)
+
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

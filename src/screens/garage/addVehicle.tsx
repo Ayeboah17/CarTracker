@@ -2,29 +2,11 @@ import SimpleSelect from "@/components/ui/SimpleSelect";
 import { useSettings } from "@/context/settingsContext";
 import { useVehicles } from "@/context/vehicleContext";
 import { callGemini } from "@/src/AI/callGemini";
-import {
-  Button,
-  Card,
-  Divider,
-  Input,
-  Layout,
-  Modal,
-  Spinner,
-  Text,
-  TopNavigation,
-  TopNavigationAction,
-  useTheme,
-} from "@ui-kitten/components";
+import { Button,  Card,  Divider, Input, Layout, Modal, Spinner, Text, TopNavigation, TopNavigationAction, useTheme,} from "@ui-kitten/components";
 import { ArrowLeft, CheckSquare } from "lucide-react-native";
 import React, { useState } from "react";
-import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
-
+import { Alert, ScrollView, StyleSheet, TouchableOpacity, View,} from "react-native";
+import { carBrands } from "@/context/car_brands";
 const COMMON_FEATURES = [
   "Quickclear Windscreen",
   "Cruise Control",
@@ -75,6 +57,7 @@ const CAR_IMAGES = [
 ];
 
 
+
 export default function AddVehicleScreen({ navigation }:any) {
   const { addVehicle, updateVehicle } = useVehicles();
   const { units } = useSettings();
@@ -100,6 +83,7 @@ export default function AddVehicleScreen({ navigation }:any) {
   // Dynamic Units
   const distUnit = units === "imperial" ? "mi" : "km";
   const volUnit = units === "imperial" ? "gal" : "L";
+
 
 
   const handleFetchOptions = async () => {
@@ -180,6 +164,7 @@ export default function AddVehicleScreen({ navigation }:any) {
       setForm({ ...form, features: [...current, feature] });
     }
   };
+  
 
 
   const handleAdd = () => {
@@ -225,6 +210,8 @@ export default function AddVehicleScreen({ navigation }:any) {
     />
   );
 
+  console.log(carBrands)
+
 
   return (
     <Layout style={{ flex: 1 }}>
@@ -236,12 +223,13 @@ export default function AddVehicleScreen({ navigation }:any) {
       />
       <Divider />
       <ScrollView contentContainerStyle={styles.content}>
-        <Input
-          label="Make"
-          placeholder="e.g. Ford"
-          value={form.make}
-          onChangeText={(t) => setForm({ ...form, make: t })}
-          style={styles.input}
+
+        <SimpleSelect 
+        label={"Make"}
+        value={form.make}
+        options={carBrands}
+        onSelect={(v)=>setForm({...form, make:v})}
+
         />
         <Input
           label="Model"
@@ -269,7 +257,7 @@ export default function AddVehicleScreen({ navigation }:any) {
           />
         </View>
 
-        {/* STREAMING_CHUNK:Rendering options loader block... */}
+        {}
         <Layout
           level="2"
           style={[
@@ -279,21 +267,20 @@ export default function AddVehicleScreen({ navigation }:any) {
         >
           <View style={styles.rowBetween}>
             <Text category="s1">Vehicle Details</Text>
-            <Button size="tiny" appearance="ghost" onPress={handleFetchOptions}>
+   {/*}         <Button size="tiny" appearance="ghost" onPress={handleFetchOptions}>
               Load Options
             </Button>
+            */}
           </View>
-          <SimpleSelect
+          <Input
             label="Engine"
             value={form.engine}
-            options={availableEngines}
-            onSelect={(v) => setForm({ ...form, engine: v })}
+            onChangeText={(v) => setForm({ ...form, engine: v })}
           />
-          <SimpleSelect
+          <Input
             label="Trim"
             value={form.trim}
-            options={availableTrims}
-            onSelect={handleTrimChange}
+            onChangeText={(v)=>setForm({...form, trim:v})}
           />
 
           <Input
@@ -306,7 +293,7 @@ export default function AddVehicleScreen({ navigation }:any) {
           />
         </Layout>
 
-        {/* STREAMING_CHUNK:Rendering feature selector chips... */}
+        {}
         <Text category="s1" style={{ marginTop: 16, marginBottom: 8 }}>
           Features
         </Text>
