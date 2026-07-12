@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useVehicles } from '@/context/vehicleContext';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import GarageHeader from './GarageHeader';
 
 export default function GarageScreen({ navigation }) {
   const { vehicles, addVehicle } = useVehicles();
@@ -53,29 +54,8 @@ export default function GarageScreen({ navigation }) {
 
   return (
     <Layout style={styles.container} level="2">
-      <View style={styles.header}>
-        <View>
-          <Text category="h2" style={styles.headerTitle}>My Garage</Text>
-          <Text category="s1" appearance="hint">{vehicles.length} Vehicles • Active</Text>
-        </View>
-        
-        {/* Changed this button back to Settings, added a new Import button next to it */}
-        <View style={{flexDirection: 'row', gap: 12}}>
-            <TouchableOpacity 
-                style={[styles.settingsBtn, { backgroundColor: theme['background-basic-color-1'] }]}
-                onPress={handleImport}
-            >
-              <Upload size={20} color={theme['text-basic-color']} />
-            </TouchableOpacity>
-            
-            <TouchableOpacity 
-                style={[styles.settingsBtn, { backgroundColor: theme['background-basic-color-1'] }]}
-                onPress={() => navigation.navigate('Settings')}
-            >
-              <Settings size={20} color={theme['text-basic-color']} />
-            </TouchableOpacity>
-        </View>
-      </View>
+
+      <GarageHeader navigation={navigation} styles={styles} handleImport={()=>{handleImport()}} vehicles={vehicles} theme={theme}/>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {vehicles.length === 0 ? (
@@ -149,10 +129,10 @@ export default function GarageScreen({ navigation }) {
       
       {vehicles.length > 0 && (
         <TouchableOpacity 
-            style={[styles.fab, { backgroundColor: theme['color-primary-500'] }]}
+            style={[styles.fab, { backgroundColor: '#ffff' }]}
             onPress={() => navigation.navigate('AddVehicle')}
         >
-            <Plus color="white" size={32} />
+            <Plus color="black" size={32} />
         </TouchableOpacity>
       )}
     </Layout>

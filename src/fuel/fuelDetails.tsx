@@ -4,6 +4,7 @@ import { Layout, Text, Card, useTheme, Button, Divider, TopNavigation, TopNaviga
 import { useVehicles } from '@/context/vehicleContext';
 import { useSettings } from '@/context/settingsContext';
 import { Plus, Fuel, TrendingUp, DollarSign, Calendar, Trash2 } from 'lucide-react-native';
+import GeneralHeader from '@/components/GeneralHeader';
 
 export default function FuelDetailsScreen({ route, navigation }) {
     const { vehicleId } = route.params;
@@ -25,11 +26,7 @@ export default function FuelDetailsScreen({ route, navigation }) {
 
     return (
         <Layout style={{ flex: 1 }} level="2">
-                              <View style={{alignItems:'center',marginTop:35}}>
-                                  <Text category="h4" style={{marginTop: 0, marginLeft: 0}}>Fuel</Text>
-                                  <Text category="s3" appearance='hint' style={{marginTop: 0, marginLeft: 0}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : ''}</Text>
-                                  
-                              </View>
+            <GeneralHeader vehicle={vehicle} title='Fuel'/>
 
             <ScrollView contentContainerStyle={styles.content}>
                 

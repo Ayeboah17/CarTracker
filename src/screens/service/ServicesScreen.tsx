@@ -1,3 +1,4 @@
+import GeneralHeader from '@/components/GeneralHeader';
 import { useSettings } from '@/context/settingsContext';
 import { useVehicles } from '@/context/vehicleContext';
 import { Button, Card, Divider, Layout, Text, TopNavigationAction, useTheme } from '@ui-kitten/components';
@@ -48,13 +49,7 @@ export default function ServicesScreen({ route, navigation }) {
 
   return (
     <Layout style={{ flex: 1 }} level="2">
-                  <View style={styles.headerContainer}>
-                      <Text category="h4" style={{marginTop: 0, marginLeft: 0}}>Services</Text>
-                      <Text category="s3" appearance='hint' style={{marginTop: 0, marginLeft: 0}}>{vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : ''}</Text>
-                      
-                  </View>
-
-      <Divider />
+        <GeneralHeader vehicle={vehicle} title={'Services'}/>
       
       <ScrollView style={styles.content}>
 
