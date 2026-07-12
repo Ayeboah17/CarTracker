@@ -173,5 +173,5 @@ const styles = StyleSheet.create({
   
   bubble: { padding: 16, borderRadius: 20, marginBottom: 12, maxWidth: '85%', shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 },
   
-  inputBar: { flexDirection: 'row', padding: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#EDF1F7', paddingBottom: Platform.OS === 'ios' ? 32 : 16 }
+  inputBar: { flexDirection: 'row', padding: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#EDF1F7', paddingBottom: Platform.OS === 'ios' ? 32 : 100 }
 });

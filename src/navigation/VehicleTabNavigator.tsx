@@ -12,6 +12,7 @@ import MechanicScreen from '../screens/mechanic/mechanic';
 import GuidesScreen from '../screens/guides/guides';
 import ServicesScreen from '../screens/service/ServicesScreen';
 import { VehicleTabBar } from './VehicleTabBar';
+import { IosTabBar } from './IosTabBar';
 
 const Tab = createBottomTabNavigator();
 
@@ -24,7 +25,7 @@ export default function VehicleTabNavigator({ route, navigation }:any) {
 
     return (
         <Tab.Navigator 
-            tabBar={props => {return isIIos ? <VehicleTabBar {...props} /> : null;}} 
+            tabBar={props => {return isIos ? <VehicleTabBar {...props} /> : <VehicleTabBar {...props} />;}} 
             screenOptions={{ headerShown: false }}
         >
             <Tab.Screen name="Overview" component={CarDashboardScreen} initialParams={{ vehicleId }} />

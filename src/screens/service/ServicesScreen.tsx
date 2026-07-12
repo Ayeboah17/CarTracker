@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { View, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
-import { Layout, Text, Card, useTheme, Divider, TopNavigation, TopNavigationAction, Button } from '@ui-kitten/components';
-import { ArrowLeft, Wrench, CheckCircle2, Trash2, Plus, AlertCircle, Euro } from 'lucide-react-native';
-import { useVehicles } from '@/context/vehicleContext';
 import { useSettings } from '@/context/settingsContext';
+import { useVehicles } from '@/context/vehicleContext';
+import { Button, Card, Divider, Layout, Text, TopNavigationAction, useTheme } from '@ui-kitten/components';
+import { AlertCircle, ArrowLeft, CheckCircle2, Euro, Plus, Wrench } from 'lucide-react-native';
+import React from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 export default function ServicesScreen({ route, navigation }) {
   const { vehicleId } = route.params || {};
@@ -75,7 +75,7 @@ export default function ServicesScreen({ route, navigation }) {
                                 <Button style={{ marginTop: 16 }} onPress={() => navigation.navigate('AddService', { vehicleId })}>Add Service</Button>
                 </View>
 
-                <ScrollView>
+                <View style={{marginBottom: 110}}>
 
         {vehicle.logs.length === 0 ? (
             <View style={styles.emptyState}>
@@ -102,14 +102,14 @@ export default function ServicesScreen({ route, navigation }) {
                 </Card>
             ))
         )}
-        </ScrollView>
+        </View>
       </ScrollView>
     </Layout>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 40 },
+  content: { padding: 20, paddingBottom: 40,  },
   statsRow: { flexDirection: 'row', gap: 16 },
   statCard: { flex: 1, padding: 20, borderRadius: 16, alignItems: 'center', shadowOpacity: 0.05, elevation: 2 },
   headerContainer: { paddingBottom: 10, alignItems: 'center',marginTop:35 },

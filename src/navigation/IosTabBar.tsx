@@ -17,7 +17,7 @@ export const IosTabBar = ({ navigation, state, descriptors }:any) => {
             <Icon name="car"/>
         </NativeTabs.Trigger>
 
-    </NativeTabs>>
+    </NativeTabs>
   );
 };
 
