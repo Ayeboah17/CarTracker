@@ -24,6 +24,7 @@ export default function GeneralHeader({
         </Text>
       </View>
       <Divider />
+      
     </>
   );
 }
