@@ -88,7 +88,7 @@ Planned Features ( No order)
 
 [ ] Support for attaching images and other file types to guides (beyond just PDFs).
 
-[ ] 
+[ ] Automatic AI version switching if current version is unavailable or under maintenance
 
 
 Tech Stack:
