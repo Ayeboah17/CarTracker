@@ -54,6 +54,16 @@ Data:
 
 [x] Local Persistence: All data is saved locally to the device using AsyncStorage.
 
+[x] Fuel Economy
+
+[x] Fuel log entries (Liters/Gallons, Price).
+
+[x] Automatic MPG / L/100km calculation.
+
+[x] Data Management
+
+[x] Profile Importer/Exporter: Backup your garage data to a JSON file to transfer between devices.
+
 Planned Features ( No order)
 
 [ ] OBDII Support
@@ -67,16 +77,6 @@ Planned Features ( No order)
 [ ] Automatic mileage updates via GPS tracking.
 
 [ ] Sync mileage directly from OBDII dongle.
-
-[x] Fuel Economy
-
-[x] Fuel log entries (Liters/Gallons, Price).
-
-[x] Automatic MPG / L/100km calculation.
-
-[ ] Data Management
-
-[x] Profile Importer/Exporter: Backup your garage data to a JSON file to transfer between devices.
 
 [ ] Cloud Accounts: Sync data across multiple devices.
 
