@@ -62,7 +62,8 @@ export const VehicleProvider = ({ children }) => {
       commonIssues: vehicle.commonIssues || [],
       featureTutorials: vehicle.featureTutorials || {},
       serviceStatus: vehicle.serviceStatus || {},
-      customIntervals: vehicle.customIntervals || {}
+      customIntervals: vehicle.customIntervals || {},
+      notes: vehicle.notes || '',
     }]);
   };
 
@@ -250,6 +251,9 @@ export const VehicleProvider = ({ children }) => {
           return v;
       }));
   };
+
+
+
 
   return (
     <VehicleContext.Provider value={{ 

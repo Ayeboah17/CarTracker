@@ -2,14 +2,12 @@
   "name": "cartracker",
   "main": "index.js",
   "version": "1.0.0",
-  "scripts": {
-    "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
-    "lint": "expo lint"
-  },
+"scripts": {
+      "start": "EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK=1 expo start",
+      "android": "EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK=1 expo run:android",
+      "ios": "EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK=1 expo run:ios",
+      "web": "EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK=1 expo start --web"
+    },
   "dependencies": {
     "@byetool/json-exporter": "^1.0.1",
     "@eva-design/eva": "^2.2.0",
@@ -31,7 +29,6 @@
     "expo-image": "~57.0.1",
     "expo-linear-gradient": "~57.0.1",
     "expo-linking": "~57.0.3",
-    "expo-router": "~57.0.6",
     "expo-sharing": "~57.0.5",
     "expo-splash-screen": "~57.0.4",
     "expo-status-bar": "~57.0.1",

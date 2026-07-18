@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   cardContainer: { marginBottom: 24, shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.15, shadowRadius: 12, elevation: 8 },
   card: { borderRadius: 24, height: 220, overflow: 'hidden', backgroundColor: 'black' },
   cardImage: { width: '100%', height: '100%', position: 'absolute' },
-  cardOverlay: { ...StyleSheet.absoluteFillObject },
+  cardOverlay: { ...StyleSheet.absoluteFill },
   cardContent: { flex: 1, padding: 24, justifyContent: 'space-between' },
   cardTop: { flexDirection: 'row', gap: 8 },
   trimChip: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },

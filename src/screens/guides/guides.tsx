@@ -1,45 +1,13 @@
 import { useVehicles } from "@/context/vehicleContext";
 import { callGemini } from "@/src/AI/callGemini";
-import {
-  Button,
-  Card,
-  Input,
-  Layout,
-  Modal,
-  Spinner,
-  Text,
-  TopNavigation,
-  TopNavigationAction,
-  useTheme,
-} from "@ui-kitten/components";
+import {Button,Card,Input,Layout,Modal,Spinner,Text,TopNavigation,TopNavigationAction,useTheme,} from "@ui-kitten/components";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Sharing from "expo-sharing";
-import {
-  Activity,
-  ArrowLeft,
-  BookOpen,
-  Car,
-  Clock,
-  DownloadCloud,
-  Droplet,
-  Edit3,
-  FileText,
-  Hammer,
-  Plus,
-  Wrench,
-} from "lucide-react-native";
-import React, { useEffect, useState } from "react";
-import {
-  Alert,
-  Image,
-  Linking,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import {Activity,ArrowLeft,BookOpen, Car, Clock, DownloadCloud, Droplet, Edit3, FileText, Hammer, Plus,Wrench,} from "lucide-react-native";
+import { useEffect, useState } from "react";
+import {Alert,Image,Linking,ScrollView,StyleSheet,TouchableOpacity, View,} from "react-native";
 
 export default function GuidesScreen({ route, navigation }) {
   const params = route.params || {};
@@ -190,13 +158,6 @@ export default function GuidesScreen({ route, navigation }) {
     }
   };
 
-  const renderBack = () =>
-    navigation.canGoBack() ? (
-      <TopNavigationAction
-        icon={<ArrowLeft color="black" />}
-        onPress={() => navigation.goBack()}
-      />
-    ) : null;
 
   const renderAdd = () => (
     <TopNavigationAction
@@ -551,11 +512,11 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   guideImage: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     width: "100%",
     height: "100%",
   },
-  guideOverlay: { ...StyleSheet.absoluteFillObject },
+  guideOverlay: { ...StyleSheet.absoluteFill },
   guideHeader: {
     flexDirection: "row",
     justifyContent: "flex-end",

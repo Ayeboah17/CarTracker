@@ -30,6 +30,7 @@ import {
   Wrench,
   X
 } from 'lucide-react-native';
+import TutorialModal from './TutorialModal';
 
 const DEFAULT_SERVICE_INTERVALS = [
   { label: 'Oil Change', interval: 20000, intervalMonths: 12, key: 'oil_change', icon: Droplet },
@@ -673,39 +674,16 @@ export default function CarDashboardScreen({ route, navigation }) {
         </View>
       </ScrollView>
 
-      <Modal visible={tutorialVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setTutorialVisible(false)} style={{ width: '90%' }}>
-        <Card disabled={true}>
-          <View style={{flexDirection:'row', justifyContent:'space-between', alignItems:'center', marginBottom:12}}>
-             <Text category="h6">{selectedFeature}</Text>
-             <TouchableOpacity onPress={() => setTutorialVisible(false)}>
-                <X size={24} color={theme['text-basic-color']} />
-             </TouchableOpacity>
-          </View>
-          
-          {tutorialLoading ? (
-            <View style={{ alignItems: 'center', padding: 24 }}>
-              <Spinner />
-              <Text style={{ marginTop: 12 }}>Asking AI...</Text>
-            </View>
-          ) : tutorialContent ? (
-            <View>
-              <Text category="p1" style={{ marginBottom: 16 }}>{tutorialContent.description}</Text>
-              <Text category="s1" style={{ marginBottom: 8 }}>How to use:</Text>
-              {tutorialContent.usage?.map((step, idx) => (
-                <View key={idx} style={{flexDirection:'row', marginBottom: 8}}>
-                   <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: theme['color-success-500'], marginTop: 8, marginRight: 8}} />
-                   <Text category="p2" style={{flex:1}}>{step}</Text>
-                </View>
-              ))}
-              <Layout level="4" style={{ marginTop: 16, padding: 12, borderRadius: 8 }}>
-                 <Text category="s2" style={{color: theme['color-warning-500'], marginBottom: 4}}>Troubleshooting</Text>
-                 <Text category="c1">{tutorialContent.troubleshooting}</Text>
-              </Layout>
-            </View>
-          ) : ( <Text>Error loading.</Text> )}
-        </Card>
-      </Modal>
-
+        <TutorialModal 
+selectedFeature={selectedFeature}
+styles={styles} navigation={navigation} 
+setTutorialVisible={setTutorialVisible} 
+theme={theme} 
+tutorialContent={tutorialContent} 
+tutorialLoading={tutorialLoading}
+tutorialVisible={tutorialVisible}
+/>
+{/*Issue Modal*/}
       <Modal visible={issueModalVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setIssueModalVisible(false)} style={{ width: '90%' }}>
           <Card disabled={true}>
               {selectedIssue && (
@@ -730,7 +708,7 @@ export default function CarDashboardScreen({ route, navigation }) {
               )}
           </Card>
       </Modal>
-
+{/*Interval Modal*/ }
       <Modal visible={intervalModalVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setIntervalModalVisible(false)} style={{ width: '90%' }}>
           <Card disabled={true}>
               <View style={{flexDirection:'row', justifyContent:'space-between', alignItems:'center', marginBottom: 16}}>
@@ -810,7 +788,7 @@ export default function CarDashboardScreen({ route, navigation }) {
               </View>
           </Card>
       </Modal>
-
+{/*Mileage Modal*/}
       <Modal visible={mileageModalVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setMileageModalVisible(false)} style={{ width: '80%' }}>
           <Card disabled={true}>
               <Text category="h6" style={{marginBottom: 16}}>Update Odometer</Text>
@@ -827,7 +805,7 @@ export default function CarDashboardScreen({ route, navigation }) {
               </View>
           </Card>
       </Modal>
-
+{/*Cost Stats Modal*/}
       <Modal visible={costStatsVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setCostStatsVisible(false)} style={{ width: '85%' }}>
           <Card disabled={true}>
               <Text category="h5" style={{marginBottom: 4}}>Cost Breakdown</Text>
@@ -875,7 +853,7 @@ export default function CarDashboardScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   heroContainer: { height: 320, width: '100%', position: 'relative' },
   heroImage: { width: '100%', height: '100%' },
-  heroOverlay: { ...StyleSheet.absoluteFillObject },
+  heroOverlay: { ...StyleSheet.absoluteFill },
   heroNav: { position: 'absolute', top: 50, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between', zIndex: 10 },
   roundButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.3)', alignItems: 'center', justifyContent: 'center' },
   heroContent: { position: 'absolute', bottom: 50, left: 20, right: 20 },
