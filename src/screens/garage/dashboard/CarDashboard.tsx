@@ -1,66 +1,101 @@
-import { useVehicles } from '@/context/vehicleContext';
-import { useSettings } from '@/context/settingsContext';
-import { callGemini } from '@/src/AI/callGemini';
-import { Button, Card, Divider, Input, Layout, Modal, Spinner, Text, useTheme } from '@ui-kitten/components';
+import React, { useMemo, useState } from 'react';
+import {
+  Alert,
+  Image,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import {
+  Button,
+  Card,
+  Divider,
+  Input,
+  Layout,
+  Modal,
+  Text,
+  useTheme,
+} from '@ui-kitten/components';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as FileSystem from 'expo-file-system/legacy';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Sharing from 'expo-sharing';
-import React, { useState } from 'react';
-import { Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
-
 import {
-  Activity,
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
-  CheckCircle2,
+  BookOpen,
   ChevronRight,
+  Cpu,
   Download,
   Droplet,
   Edit3,
-  Euro,
-  DollarSign,
-  PoundSterling,
-  Coins,
   Fuel,
   Gauge,
   Info,
+  Plus,
   Settings,
   Trash2,
   TrendingUp,
+  Wallet,
   Wrench,
-  X
+  X,
 } from 'lucide-react-native';
+import { useVehicles } from '@/context/vehicleContext';
+import { useSettings } from '@/context/settingsContext';
+import { callGemini } from '@/src/AI/callGemini';
+import { CommonIssue, FeatureTutorial, ServiceIntervalConfig } from '@/src/types/vehicle';
+import {
+  celsiusToDisplay,
+  displayToKm,
+  evaluateServiceInterval,
+  formatDistance,
+  formatEfficiency,
+  kmToDisplay,
+  normalizeIntervalConfig,
+} from '@/src/utils/units';
+import { BreakdownBar, SimpleBarChart } from '@/src/components/charts/SimpleCharts';
+import GloveboxCard from './GloveboxCard';
 import TutorialModal from './TutorialModal';
 
 const DEFAULT_SERVICE_INTERVALS = [
-  { label: 'Oil Change', interval: 20000, intervalMonths: 12, key: 'oil_change', icon: Droplet },
+  { label: 'Oil Change', interval: 20000, intervalMonths: 12, key: 'oil_change' },
 ];
 
-export default function CarDashboardScreen({ route, navigation }) {
+export default function CarDashboardScreen({
+  route,
+  navigation,
+}: {
+  route: { params: { vehicleId: string } };
+  navigation: any;
+}) {
   const { vehicleId } = route.params;
-  const { vehicles, deleteVehicle, updateVehicle, deleteServiceLog, deleteIssueLog, updateServiceInterval, addCustomService, deleteCustomService } = useVehicles();
-  const { currency, units } = useSettings();
+  const {
+    vehicles,
+    deleteVehicle,
+    updateVehicle,
+    deleteCustomService,
+    updateGlovebox,
+  } = useVehicles();
+  const { units, distUnit, effUnit, tempUnit, currencySymbol, formatMoney } = useSettings();
   const theme = useTheme();
-  
-  const vehicle = vehicles.find(v => v.id === vehicleId);
-  
-  const currencySymbol = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : currency === 'CZK' ? 'Kč' : '€';
-  const distUnit = units === 'imperial' ? 'mi' : 'km';
-  const volUnit = units === 'imperial' ? 'gal' : 'L';
-  const effUnit = units === 'imperial' ? 'mpg' : 'L/100km';
-  const CurrencyIcon = currency === 'USD' ? DollarSign : currency === 'GBP' ? PoundSterling : currency === 'CZK' ? Coins : Euro;
+  const insets = useSafeAreaInsets();
 
-  // States
+  const vehicle = vehicles.find((v) => v.id === vehicleId);
+
   const [tutorialVisible, setTutorialVisible] = useState(false);
   const [tutorialLoading, setTutorialLoading] = useState(false);
-  const [tutorialContent, setTutorialContent] = useState(null);
+  const [tutorialContent, setTutorialContent] = useState<FeatureTutorial | null>(null);
   const [selectedFeature, setSelectedFeature] = useState('');
-  
+
   // Intervals Modal
   const [intervalModalVisible, setIntervalModalVisible] = useState(false);
-  const [editingIntervals, setEditingIntervals] = useState({});
+  const [editingIntervals, setEditingIntervals] = useState<
+    Record<string, { dist: string; months: string }>
+  >({});
   const [newServiceName, setNewServiceName] = useState('');
-  const [newServiceKm, setNewServiceKm] = useState('');
+  const [newServiceDist, setNewServiceDist] = useState('');
   const [newServiceMonths, setNewServiceMonths] = useState('');
   const [addingCustomService, setAddingCustomService] = useState(false);
 
@@ -69,131 +104,163 @@ export default function CarDashboardScreen({ route, navigation }) {
   const [tempMileage, setTempMileage] = useState('');
   const [costStatsVisible, setCostStatsVisible] = useState(false);
 
-  // Import Modal
-  const [importModalVisible, setImportModalVisible] = useState(false);
-  const [importJson, setImportJson] = useState('');
-
   // Common Issue Detail Modal
   const [issueModalVisible, setIssueModalVisible] = useState(false);
-  const [selectedIssue, setSelectedIssue] = useState(null);
+  const [selectedIssue, setSelectedIssue] = useState<CommonIssue | null>(null);
 
-  // UI sections
+  // Collapsible sections
   const [hideIssues, setHideIssues] = useState(false);
   const [hideFeatures, setHideFeatures] = useState(true);
 
-  if (!vehicle) return null; 
+  const monthlySpendData = useMemo(() => {
+    if (!vehicle) return [];
+    const buckets: Record<string, number> = {};
+    const addEntry = (dateStr: string, cost: number) => {
+      if (!dateStr || !Number.isFinite(cost) || cost <= 0) return;
+      const key = dateStr.slice(0, 7); // YYYY-MM
+      if (/^\d{4}-\d{2}$/.test(key)) {
+        buckets[key] = (buckets[key] || 0) + cost;
+      }
+    };
+    (vehicle.logs || []).forEach((l) => addEntry(l.date, l.cost));
+    (vehicle.fuelLogs || []).forEach((l) => addEntry(l.date, l.cost));
+    return Object.keys(buckets)
+      .sort()
+      .slice(-6)
+      .map((k) => ({ label: k.slice(2), value: buckets[k] }));
+  }, [vehicle]);
+
+  if (!vehicle) return null;
 
   const allServiceIntervals = [
-      ...DEFAULT_SERVICE_INTERVALS,
-      ...(vehicle.customServices || []).map(s => ({ ...s, icon: Wrench }))
+    ...DEFAULT_SERVICE_INTERVALS,
+    ...(vehicle.customServices || []).map((s) => ({
+      label: s.label,
+      key: s.key,
+      interval: s.interval || 0,
+      intervalMonths: s.intervalMonths || 0,
+    })),
   ];
 
-  // Handlers
+  const evaluatedIntervals = allServiceIntervals.map((item) => {
+    const cfg = normalizeIntervalConfig(
+      vehicle.customIntervals?.[item.key],
+      item.interval,
+      item.intervalMonths,
+    );
+    return evaluateServiceInterval(
+      item.key,
+      item.label,
+      cfg,
+      vehicle.mileage,
+      vehicle.serviceStatus || {},
+      vehicle.logs || [],
+    );
+  });
+
+  const urgentAlerts = evaluatedIntervals.filter(
+    (s) => s.urgency === 'overdue' || s.urgency === 'due_soon',
+  );
+
   const handleDeleteVehicle = () => {
-    Alert.alert("Delete Vehicle", "Are you sure? This cannot be undone.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => {
+    Alert.alert('Delete Vehicle', 'Are you sure? This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
           deleteVehicle(vehicleId);
           navigation.navigate('Garage');
-      }}
-    ]);
-  };
-
-  const handleDeleteLog = (logId, isIssue = false) => {
-    Alert.alert("Delete Log", "Remove this record?", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: () => {
-            if (isIssue) deleteIssueLog(vehicleId, logId);
-            else deleteServiceLog(vehicleId, logId);
-        }}
+        },
+      },
     ]);
   };
 
   const handleOpenIntervals = () => {
-      const current = {};
-      allServiceIntervals.forEach(item => {
-          const stored = vehicle.customIntervals?.[item.key];
-          if (typeof stored === 'object' && stored !== null) {
-              current[item.key] = { km: stored.km?.toString() || '', months: stored.months?.toString() || '' };
-          } else {
-              current[item.key] = { 
-                  km: stored?.toString() || item.interval?.toString() || '', 
-                  months: item.intervalMonths?.toString() || '' 
-              };
-          }
-      });
-      setEditingIntervals(current);
-      setIntervalModalVisible(true);
-      setAddingCustomService(false);
+    const current: Record<string, { dist: string; months: string }> = {};
+    allServiceIntervals.forEach((item) => {
+      const cfg = normalizeIntervalConfig(
+        vehicle.customIntervals?.[item.key],
+        item.interval,
+        item.intervalMonths,
+      );
+      current[item.key] = {
+        dist: cfg.km ? Math.round(kmToDisplay(cfg.km, units)).toString() : '',
+        months: cfg.months ? cfg.months.toString() : '',
+      };
+    });
+    setEditingIntervals(current);
+    setIntervalModalVisible(true);
+    setAddingCustomService(false);
   };
 
   const handleSaveIntervals = () => {
-      const newIntervals = { ...vehicle.customIntervals };
-      Object.keys(editingIntervals).forEach(key => {
-          const val = editingIntervals[key];
-          const km = parseInt(val.km);
-          const months = parseInt(val.months);
-          
-          newIntervals[key] = { 
-              km: isNaN(km) ? null : km, 
-              months: isNaN(months) ? null : months 
-          };
-      });
-      updateVehicle(vehicleId, { customIntervals: newIntervals });
-      setIntervalModalVisible(false);
+    const newIntervals: Record<string, ServiceIntervalConfig> = {};
+    Object.keys(editingIntervals).forEach((key) => {
+      const val = editingIntervals[key];
+      const dist = parseFloat(val.dist);
+      const months = parseInt(val.months, 10);
+      newIntervals[key] = {
+        km: !isNaN(dist) && dist > 0 ? Math.round(displayToKm(dist, units)) : null,
+        months: !isNaN(months) && months > 0 ? months : null,
+      };
+    });
+    updateVehicle(vehicleId, { customIntervals: newIntervals });
+    setIntervalModalVisible(false);
   };
 
   const handleAddCustomService = () => {
-      if(newServiceName && (newServiceKm || newServiceMonths)) {
-          const newKey = newServiceName.toLowerCase().replace(/\s+/g, '_');
-          
-          const newService = { 
-              label: newServiceName, 
-              key: newKey, 
-          };
-          
-          const customServices = [...(vehicle.customServices || []), newService];
-          const customIntervals = { 
-              ...(vehicle.customIntervals || {}), 
-              [newKey]: { 
-                  km: parseInt(newServiceKm) || null, 
-                  months: parseInt(newServiceMonths) || null 
-              } 
-          };
-          
-          updateVehicle(vehicleId, { customServices, customIntervals });
-          
-          setEditingIntervals(prev => ({
-              ...prev, 
-              [newKey]: { km: newServiceKm, months: newServiceMonths }
-          }));
+    if (!newServiceName.trim() || (!newServiceDist && !newServiceMonths)) {
+      Alert.alert('Missing Details', 'Provide a service name and at least one interval.');
+      return;
+    }
+    const newKey = newServiceName.trim().toLowerCase().replace(/\s+/g, '_');
+    const distVal = parseFloat(newServiceDist);
+    const monthsVal = parseInt(newServiceMonths, 10);
 
-          setNewServiceName('');
-          setNewServiceKm('');
-          setNewServiceMonths('');
-          setAddingCustomService(false);
-      } else {
-          Alert.alert("Missing Details", "Please provide a name and at least one interval.");
-      }
+    const customServices = [
+      ...(vehicle.customServices || []),
+      { label: newServiceName.trim(), key: newKey },
+    ];
+    const customIntervals = {
+      ...(vehicle.customIntervals || {}),
+      [newKey]: {
+        km: !isNaN(distVal) && distVal > 0 ? Math.round(displayToKm(distVal, units)) : null,
+        months: !isNaN(monthsVal) && monthsVal > 0 ? monthsVal : null,
+      },
+    };
+    updateVehicle(vehicleId, { customServices, customIntervals });
+    setEditingIntervals((prev) => ({
+      ...prev,
+      [newKey]: { dist: newServiceDist, months: newServiceMonths },
+    }));
+    setNewServiceName('');
+    setNewServiceDist('');
+    setNewServiceMonths('');
+    setAddingCustomService(false);
   };
 
-  const removeInterval = (key) => {
-    Alert.alert("Remove Service", "Are you sure you want to remove this service interval?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Remove", style: "destructive", onPress: () => {
+  const removeInterval = (key: string) => {
+    Alert.alert('Remove Service', 'Remove this custom service interval?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () => {
           deleteCustomService(vehicleId, key);
-          setEditingIntervals(prev => {
-              const newState = { ...prev };
-              delete newState[key];
-              return newState;
+          setEditingIntervals((prev) => {
+            const copy = { ...prev };
+            delete copy[key];
+            return copy;
           });
-      }}
+        },
+      },
     ]);
   };
 
-  const handleFeatureTutorial = async (feature) => {
+  const handleFeatureTutorial = async (feature: string) => {
     setSelectedFeature(feature);
-    if (vehicle.featureTutorials && vehicle.featureTutorials[feature]) {
+    if (vehicle.featureTutorials?.[feature]) {
       setTutorialContent(vehicle.featureTutorials[feature]);
       setTutorialVisible(true);
       return;
@@ -201,705 +268,958 @@ export default function CarDashboardScreen({ route, navigation }) {
     setTutorialLoading(true);
     setTutorialVisible(true);
     setTutorialContent(null);
-    const prompt = `Create a short user guide for the feature "${feature}" on a ${vehicle.year} ${vehicle.make} ${vehicle.model}. 
-    Return ONLY a JSON object: {
-      "description": "One sentence description.",
-      "usage": ["Step 1", "Step 2", "Step 3"],
-      "troubleshooting": "One tip if it fails."
-    }`;
-    const res = await callGemini(prompt, true);
+    const prompt = `Create a short user guide for the feature "${feature}" on a ${vehicle.year} ${vehicle.make} ${vehicle.model}.
+Return ONLY a JSON object: {
+  "description": "One sentence description.",
+  "usage": ["Step 1", "Step 2", "Step 3"],
+  "troubleshooting": "One tip if it fails."
+}`;
+    const res = await callGemini({ prompt, isJson: true, modelTier: 'fast' });
     setTutorialLoading(false);
     if (res) {
       try {
-        const data = JSON.parse(res);
+        const data = JSON.parse(res) as FeatureTutorial;
         setTutorialContent(data);
-        const updatedTutorials = { ...(vehicle.featureTutorials || {}), [feature]: data };
-        updateVehicle(vehicleId, { featureTutorials: updatedTutorials });
-      } catch (e) {
-        setTutorialContent({ description: "Could not load info.", usage: [], troubleshooting: "Try again later." });
+        updateVehicle(vehicleId, {
+          featureTutorials: { ...(vehicle.featureTutorials || {}), [feature]: data },
+        });
+      } catch {
+        setTutorialContent({
+          description: 'Could not parse guide.',
+          usage: [],
+          troubleshooting: 'Try again later.',
+        });
       }
     } else {
-        setTutorialContent({ description: "AI service unavailable.", usage: [], troubleshooting: "" });
+      setTutorialContent({
+        description: 'AI service unavailable. Check Settings -> AI Configuration.',
+        usage: [],
+        troubleshooting: '',
+      });
     }
-  };
-
-  const handleOpenIssue = (issue) => {
-    setSelectedIssue(issue);
-    setIssueModalVisible(true);
   };
 
   const handleExport = async () => {
     try {
       const json = JSON.stringify(vehicle, null, 2);
       const fileName = `${vehicle.make}_${vehicle.model}_Data.json`.replace(/\s+/g, '_');
-      const fileUri = FileSystem.documentDirectory + fileName;
-
-      await FileSystem.writeAsStringAsync(fileUri, json, { encoding: FileSystem.EncodingType.UTF8 });
-
+      const fileUri = `${FileSystem.documentDirectory}${fileName}`;
+      await FileSystem.writeAsStringAsync(fileUri, json, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
       if (await Sharing.isAvailableAsync()) {
-          await Sharing.shareAsync(fileUri);
+        await Sharing.shareAsync(fileUri);
       } else {
-          Alert.alert("Exported", "File saved to: " + fileUri);
+        Alert.alert('Exported', `File saved to: ${fileUri}`);
       }
     } catch (error) {
-      Alert.alert("Error", error.message);
+      Alert.alert('Error', error instanceof Error ? error.message : 'Export failed.');
     }
   };
 
-  const handleImport = () => {
-    try {
-      const data = JSON.parse(importJson);
-      if (!data.make || !data.model) {
-        Alert.alert("Invalid Data", "The JSON does not look like a valid vehicle record.");
-        return;
-      }
-      const { id, ...vehicleData } = data;
-      updateVehicle(vehicleId, vehicleData);
-      setImportModalVisible(false);
-      setImportJson('');
-      Alert.alert("Success", "Vehicle data updated from JSON.");
-    } catch (error) {
-      Alert.alert("Error", "Invalid JSON format.");
-    }
-  };
-  
   const handleUpdateMileage = () => {
-    const m = parseInt(tempMileage);
-    if (!isNaN(m)) {
-        updateVehicle(vehicleId, { mileage: m });
-        setMileageModalVisible(false);
+    const val = parseFloat(tempMileage);
+    if (!isNaN(val) && val >= 0) {
+      updateVehicle(vehicleId, { mileage: Math.round(displayToKm(val, units)) });
+      setMileageModalVisible(false);
     } else {
-        Alert.alert("Invalid Input", "Please enter a valid number.");
+      Alert.alert('Invalid Input', 'Please enter a valid odometer number.');
     }
   };
 
-  const renderBack = () => (
-    <TouchableOpacity style={styles.roundButton} onPress={() => navigation.navigate('Garage')}>
-      <ArrowLeft color="white" size={24} />
-    </TouchableOpacity>
-  );
-
-  const renderTrash = () => (
-    <TouchableOpacity style={[styles.roundButton, { backgroundColor: 'rgba(255,59,48,0.2)' }]} onPress={handleDeleteVehicle}>
-      <Trash2 color="#FF3B30" size={24} />
-    </TouchableOpacity>
-  );
-  
-  const serviceCost = vehicle.logs.reduce((acc, log) => acc + (log.cost || 0), 0);
+  const serviceCost = (vehicle.logs || []).reduce((acc, log) => acc + (log.cost || 0), 0);
   const issueCost = (vehicle.issueLogs || []).reduce((acc, log) => acc + (log.cost || 0), 0);
-  const fuelLogs = vehicle.fuelLogs || [];
-  const fuelCost = fuelLogs.reduce((acc, log) => acc + (log.cost || 0), 0);
+  const fuelCost = (vehicle.fuelLogs || []).reduce((acc, log) => acc + (log.cost || 0), 0);
   const totalCost = serviceCost + fuelCost;
 
-  const fuelEff = vehicle.fuelEfficiency ? vehicle.fuelEfficiency.toFixed(1) : '-';
-  const tankSize = vehicle.fuelTankSize || 55;
-  const estimatedRange = vehicle.fuelEfficiency > 0 ? ((tankSize / vehicle.fuelEfficiency) * 100).toFixed(0) : '-';
-  const unresolvedIssuesCount = vehicle.issueLogs ? vehicle.issueLogs.length : 0;
+  const fuelEffDisplay = formatEfficiency(vehicle.fuelEfficiency || 0, units);
+  const tankSizeL = vehicle.fuelTankSize || 55;
+  const estRangeKm =
+    vehicle.fuelEfficiency > 0 ? (tankSizeL / vehicle.fuelEfficiency) * 100 : 0;
+  const estimatedRangeDisplay = estRangeKm > 0 ? formatDistance(estRangeKm, units) : '-';
+  const unresolvedIssuesCount = (vehicle.issueLogs || []).length;
+  const activeDtcsCount = (vehicle.activeDtcs || []).length;
 
   return (
     <Layout style={{ flex: 1 }} level="2">
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-        
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 120 }}
+      >
+        {/* Hero */}
         <View style={styles.heroContainer}>
           <Image source={{ uri: vehicle.image }} style={styles.heroImage} />
-          <LinearGradient colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.8)']} style={styles.heroOverlay} />
-          
-          <View style={styles.heroNav}>
-            {renderBack()}
-            {renderTrash()}
+          <LinearGradient
+            colors={['rgba(0,0,0,0.18)', 'rgba(0,0,0,0.86)']}
+            style={styles.heroOverlay}
+          />
+
+          <View style={[styles.heroNav, { top: Math.max(insets.top + 8, 44) }]}>
+            <TouchableOpacity
+              style={styles.roundButton}
+              onPress={() => navigation.navigate('Garage')}
+            >
+              <ArrowLeft color="white" size={22} />
+            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                style={styles.roundButton}
+                onPress={() => navigation.navigate('EditCar', { vehicleId })}
+              >
+                <Edit3 color="white" size={20} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.roundButton} onPress={handleExport}>
+                <Download color="white" size={20} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.roundButton, { backgroundColor: 'rgba(255,59,48,0.28)' }]}
+                onPress={handleDeleteVehicle}
+              >
+                <Trash2 color="#FF453A" size={20} />
+              </TouchableOpacity>
+            </View>
           </View>
 
           <View style={styles.heroContent}>
             <View style={styles.badgeRow}>
-               <View style={styles.badge}>
-                  <Text category="c2" style={{ fontWeight: 'bold', color: 'white' }}>{vehicle.year}</Text>
-               </View>
-               <View style={styles.badge}>
-                  <Text category="c2" style={{ fontWeight: 'bold', color: 'white' }}>{vehicle.trim || 'Standard'}</Text>
-               </View>
+              <View style={styles.badge}>
+                <Text category="c2" style={{ fontWeight: 'bold', color: 'white' }}>
+                  {vehicle.year}
+                </Text>
+              </View>
+              {vehicle.trim ? (
+                <View style={styles.badge}>
+                  <Text category="c2" style={{ fontWeight: 'bold', color: 'white' }}>
+                    {vehicle.trim}
+                  </Text>
+                </View>
+              ) : null}
+              {vehicle.licensePlate ? (
+                <View style={styles.plateBadge}>
+                  <Text
+                    category="c2"
+                    style={{ fontWeight: '800', color: '#111827', letterSpacing: 1 }}
+                  >
+                    {vehicle.licensePlate}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            <Text category="h1" style={styles.heroTitle}>{vehicle.make} {vehicle.model}</Text>
-            <Text category="s1" style={styles.heroSubtitle}>{vehicle.engine}</Text>
+            <Text category="h3" style={{ color: 'white', fontWeight: '800' }}>
+              {vehicle.make} {vehicle.model}
+            </Text>
+            <Text category="c1" style={{ color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>
+              {vehicle.engine || 'Engine not set'}
+              {vehicle.vin ? ` • VIN ${vehicle.vin}` : ''}
+            </Text>
           </View>
         </View>
 
-        <View style={styles.bodyContent}>
-          
-          <View style={styles.statsContainer}>
-            <TouchableOpacity style={{flex: 1}} activeOpacity={0.8} onPress={() => {
-                setTempMileage(vehicle.mileage.toString());
+        <View style={styles.body}>
+          {/* Due Soon / Overdue Maintenance Banner */}
+          {urgentAlerts.length > 0 ? (
+            <Layout
+              level="1"
+              style={[
+                styles.alertBanner,
+                {
+                  borderLeftColor: urgentAlerts.some((a) => a.urgency === 'overdue')
+                    ? theme['color-danger-500']
+                    : theme['color-warning-500'],
+                },
+              ]}
+            >
+              <AlertTriangle
+                size={20}
+                color={
+                  urgentAlerts.some((a) => a.urgency === 'overdue')
+                    ? theme['color-danger-500']
+                    : theme['color-warning-500']
+                }
+              />
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text category="s2" style={{ fontWeight: '700' }}>
+                  {urgentAlerts.length} Maintenance Item(s) Need Attention
+                </Text>
+                <Text category="c2" appearance="hint">
+                  {urgentAlerts.map((a) => a.label).join(', ')}
+                </Text>
+              </View>
+              <Button
+                size="tiny"
+                appearance="ghost"
+                onPress={() => navigation.navigate('AddService', { vehicleId })}
+              >
+                Log
+              </Button>
+            </Layout>
+          ) : null}
+
+          {/* Quick Stats Grid */}
+          <View style={styles.statsGrid}>
+            <TouchableOpacity
+              style={{ flex: 1 }}
+              onPress={() => {
+                setTempMileage(Math.round(kmToDisplay(vehicle.mileage, units)).toString());
                 setMileageModalVisible(true);
-            }}>
-                <Layout level="1" style={styles.statCard}>
-                <View style={[styles.statIconContainer, { backgroundColor: theme['background-basic-color-3'] }]}>
-                    <Gauge size={24} color={theme['text-basic-color']} />
-                </View>
-                <View style={{flex: 1}}>
-                    <Text category="c2" appearance="hint">Odometer</Text>
-                    <Text category="h6" numberOfLines={1} adjustsFontSizeToFit>{vehicle.mileage.toLocaleString()} {distUnit}</Text>
-                </View>
-                </Layout>
+              }}
+            >
+              <Layout level="1" style={styles.statTile}>
+                <Gauge size={22} color={theme['color-primary-500']} />
+                <Text category="h6" style={{ marginTop: 8, fontWeight: '700' }}>
+                  {formatDistance(vehicle.mileage, units)}
+                </Text>
+                <Text category="c2" appearance="hint">
+                  Odometer ({distUnit})
+                </Text>
+              </Layout>
             </TouchableOpacity>
 
-            <TouchableOpacity style={{flex: 1}} activeOpacity={0.8} onPress={() => setCostStatsVisible(true)}>
-                <Layout level="1" style={styles.statCard}>
-                <View style={[styles.statIconContainer, { backgroundColor: theme['background-basic-color-3'] }]}>
-                    <CurrencyIcon size={24} color={theme['text-basic-color']} />
-                </View>
-                <View style={{flex: 1}}>
-                    <Text category="c2" appearance="hint">Total Spent</Text>
-                    <Text category="h6" numberOfLines={1} adjustsFontSizeToFit>{currencySymbol}{totalCost.toLocaleString()}</Text>
-                </View>
-                </Layout>
+            <TouchableOpacity style={{ flex: 1 }} onPress={() => setCostStatsVisible(true)}>
+              <Layout level="1" style={styles.statTile}>
+                <Wallet size={22} color={theme['color-success-500']} />
+                <Text category="h6" style={{ marginTop: 8, fontWeight: '700' }}>
+                  {formatMoney(totalCost, 0)}
+                </Text>
+                <Text category="c2" appearance="hint">
+                  Total Spend
+                </Text>
+              </Layout>
             </TouchableOpacity>
           </View>
 
-          <Text category="h6" style={styles.sectionHeader}>Quick Actions</Text>
-          <View style={styles.actionGrid}>
-             <TouchableOpacity style={{width: '48%', marginBottom: 12}} onPress={() => navigation.navigate('AddService', { vehicleId })}>
-                <Layout level="1" style={styles.actionTile}>
-                    <View style={[styles.actionIcon, { backgroundColor: theme['background-basic-color-3'] }]}>
-                        <Wrench size={28} color={theme['text-basic-color']} />
-                    </View>
-                    <Text category="s2" style={{ fontWeight: '700' }}>Log Service</Text>
-                </Layout>
-             </TouchableOpacity>
-             
-             <TouchableOpacity style={{width: '48%', marginBottom: 12}} onPress={() => navigation.navigate('AddFillup', { vehicleId })}>
-                <Layout level="1" style={styles.actionTile}>
-                    <View style={[styles.actionIcon, { backgroundColor: theme['background-basic-color-3'] }]}>
-                        <Fuel size={28} color={theme['text-basic-color']} />
-                    </View>
-                    <Text category="s2" style={{ fontWeight: '700' }}>Log Fuel</Text>
-                </Layout>
-             </TouchableOpacity>
+          <View style={styles.statsGrid}>
+            <TouchableOpacity
+              style={{ flex: 1 }}
+              onPress={() => navigation.navigate('Fuel', { vehicleId })}
+            >
+              <Layout level="1" style={styles.statTile}>
+                <Fuel size={22} color={theme['color-info-500']} />
+                <Text category="h6" style={{ marginTop: 8, fontWeight: '700' }}>
+                  {fuelEffDisplay} {effUnit}
+                </Text>
+                <Text category="c2" appearance="hint">
+                  Est. Range: {estimatedRangeDisplay} {distUnit}
+                </Text>
+              </Layout>
+            </TouchableOpacity>
 
-             <TouchableOpacity style={{width: '48%', marginBottom: 12}} onPress={() => navigation.navigate('AddIssue', { vehicleId })}>
-                <Layout level="1" style={styles.actionTile}>
-                    <View style={[styles.actionIcon, { backgroundColor: theme['color-danger-100'] }]}>
-                        <AlertCircle size={28} color={theme['color-danger-500']} />
-                    </View>
-                    <Text category="s2" style={{ fontWeight: '700' }}>Report Fault</Text>
-                </Layout>
-             </TouchableOpacity>
-
-             <TouchableOpacity style={{width: '48%', marginBottom: 12}} onPress={() => navigation.navigate('EditCar', { vehicleId })}>
-                <Layout level="1" style={styles.actionTile}>
-                    <View style={[styles.actionIcon, { backgroundColor: theme['background-basic-color-3'] }]}>
-                        <Edit3 size={28} color={theme['text-basic-color']} />
-                    </View>
-                    <Text category="s2" style={{ fontWeight: '700' }}>Edit Car</Text>
-                </Layout>
-             </TouchableOpacity>
+            <TouchableOpacity
+              style={{ flex: 1 }}
+              onPress={() => navigation.navigate('OBD', { vehicleId })}
+            >
+              <Layout level="1" style={styles.statTile}>
+                <Cpu
+                  size={22}
+                  color={
+                    activeDtcsCount > 0 ? theme['color-danger-500'] : theme['color-primary-500']
+                  }
+                />
+                <Text category="h6" style={{ marginTop: 8, fontWeight: '700' }}>
+                  {activeDtcsCount > 0 ? `${activeDtcsCount} DTC(s)` : 'OBD Ready'}
+                </Text>
+                <Text category="c2" appearance="hint">
+                  {(vehicle.obdSessions || []).length} Session(s)
+                </Text>
+              </Layout>
+            </TouchableOpacity>
           </View>
 
-          <View style={styles.widgetHeader}>
-             <Text category="h6">Service Health</Text>
-             <TouchableOpacity onPress={handleOpenIntervals} style={styles.editBtn}>
-                <Settings size={14} color={theme['color-primary-500']} />
-                <Text category="c1" status="primary" style={{marginLeft: 4}}>Intervals</Text>
-             </TouchableOpacity>
+          {/* Glovebox & Vehicle ID Card */}
+          <GloveboxCard
+            vehicle={vehicle}
+            onSave={({ vin, licensePlate, glovebox }) => {
+              updateVehicle(vehicleId, { vin, licensePlate });
+              updateGlovebox(vehicleId, glovebox);
+            }}
+          />
+
+          {/* Latest ECU Health & OBD Trip Card (Auto-Synced from OBD) */}
+          {(vehicle.latestObdTelemetry || (vehicle.obdSessions && vehicle.obdSessions.length > 0)) ? (
+            <Layout level="1" style={styles.sectionCard}>
+              <View style={styles.sectionHeaderRow}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Cpu size={18} color={theme['color-primary-500']} />
+                  <Text category="h6" style={{ fontWeight: '700' }}>
+                    Latest ECU Health & OBD
+                  </Text>
+                </View>
+                <TouchableOpacity onPress={() => navigation.navigate('OBD', { vehicleId })}>
+                  <Text category="c1" status="primary" style={{ fontWeight: '700' }}>
+                    Open OBD
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <Text category="c2" appearance="hint" style={{ marginTop: 4, marginBottom: 12 }}>
+                Last synced:{' '}
+                {new Date(
+                  vehicle.latestObdTelemetry?.updatedAt ||
+                    vehicle.obdSessions?.[0]?.endedAt ||
+                    0,
+                ).toLocaleString()}
+              </Text>
+
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {vehicle.latestObdTelemetry?.sample.batteryVoltage !== undefined ? (
+                  <Layout level="2" style={{ width: '48%', padding: 12, borderRadius: 12 }}>
+                    <Text category="c2" appearance="hint">
+                      Battery Voltage
+                    </Text>
+                    <Text category="s1" style={{ fontWeight: '700', marginTop: 2 }}>
+                      {vehicle.latestObdTelemetry.sample.batteryVoltage.toFixed(1)} V
+                    </Text>
+                  </Layout>
+                ) : null}
+
+                {vehicle.latestObdTelemetry?.sample.coolantTempC !== undefined ? (
+                  <Layout level="2" style={{ width: '48%', padding: 12, borderRadius: 12 }}>
+                    <Text category="c2" appearance="hint">
+                      Coolant Temp
+                    </Text>
+                    <Text category="s1" style={{ fontWeight: '700', marginTop: 2 }}>
+                      {Math.round(
+                        celsiusToDisplay(vehicle.latestObdTelemetry.sample.coolantTempC, units),
+                      )}
+                      {tempUnit}
+                    </Text>
+                  </Layout>
+                ) : null}
+
+                {vehicle.latestObdTelemetry?.sample.fuelLevelPct !== undefined ? (
+                  <Layout level="2" style={{ width: '48%', padding: 12, borderRadius: 12 }}>
+                    <Text category="c2" appearance="hint">
+                      ECU Fuel Level
+                    </Text>
+                    <Text category="s1" style={{ fontWeight: '700', marginTop: 2 }}>
+                      {vehicle.latestObdTelemetry.sample.fuelLevelPct}%
+                    </Text>
+                  </Layout>
+                ) : null}
+
+                {vehicle.obdSessions?.[0]?.trip.avgConsumptionLPer100km ? (
+                  <Layout level="2" style={{ width: '48%', padding: 12, borderRadius: 12 }}>
+                    <Text category="c2" appearance="hint">
+                      Last OBD Trip Avg
+                    </Text>
+                    <Text category="s1" style={{ fontWeight: '700', marginTop: 2 }}>
+                      {formatEfficiency(
+                        vehicle.obdSessions[0].trip.avgConsumptionLPer100km,
+                        units,
+                      )}{' '}
+                      {effUnit}
+                    </Text>
+                  </Layout>
+                ) : null}
+
+                {vehicle.latestObdTelemetry?.sample.extended?.ford_oil_life !== undefined ? (
+                  <Layout level="2" style={{ width: '48%', padding: 12, borderRadius: 12 }}>
+                    <Text category="c2" appearance="hint">
+                      Ford Oil Life
+                    </Text>
+                    <Text category="s1" style={{ fontWeight: '700', marginTop: 2 }}>
+                      {vehicle.latestObdTelemetry.sample.extended.ford_oil_life}%
+                    </Text>
+                  </Layout>
+                ) : null}
+
+                {vehicle.latestObdTelemetry?.sample.extended?.ford_dpf_soot !== undefined ? (
+                  <Layout level="2" style={{ width: '48%', padding: 12, borderRadius: 12 }}>
+                    <Text category="c2" appearance="hint">
+                      Ford DPF Soot
+                    </Text>
+                    <Text category="s1" style={{ fontWeight: '700', marginTop: 2 }}>
+                      {vehicle.latestObdTelemetry.sample.extended.ford_dpf_soot}%
+                    </Text>
+                  </Layout>
+                ) : null}
+              </View>
+            </Layout>
+          ) : null}
+
+          {/* Quick Shortcuts: DIY Guides & Log Issue */}
+          <View style={styles.shortcutRow}>
+            <TouchableOpacity
+              style={{ flex: 1 }}
+              onPress={() => navigation.navigate('Guides', { vehicleId })}
+            >
+              <Layout level="1" style={styles.shortcutCard}>
+                <BookOpen size={20} color={theme['color-warning-500']} />
+                <Text category="s2" style={{ marginLeft: 8, fontWeight: '700' }}>
+                  DIY Guides ({(vehicle.savedGuides || []).length})
+                </Text>
+              </Layout>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={{ flex: 1 }}
+              onPress={() => navigation.navigate('AddIssue', { vehicleId })}
+            >
+              <Layout level="1" style={styles.shortcutCard}>
+                <AlertCircle size={20} color={theme['color-danger-500']} />
+                <Text category="s2" style={{ marginLeft: 8, fontWeight: '700' }}>
+                  Log Issue ({unresolvedIssuesCount})
+                </Text>
+              </Layout>
+            </TouchableOpacity>
           </View>
-          
-          <Layout level="1" style={styles.healthCard}>
-             <View style={[styles.healthRow, { borderBottomWidth: 1, borderBottomColor: theme['border-basic-color-3'], paddingBottom: 16 }]}>
-                <View style={styles.healthIcon}>
-                    <AlertCircle size={18} color={unresolvedIssuesCount > 0 ? theme['color-danger-500'] : theme['color-success-500']} />
-                </View>
-                <View style={{flex: 1}}>
-                    <View style={styles.healthMeta}>
-                        <Text category="s2">Unresolved Issues</Text>
-                        <Text category="c2" status={unresolvedIssuesCount > 0 ? 'danger' : 'success'} style={{fontWeight: unresolvedIssuesCount > 0 ? 'bold' : 'normal'}}>
-                           {unresolvedIssuesCount > 0 ? `${unresolvedIssuesCount} Issues` : 'All Good'}
-                        </Text>
-                    </View>
-                </View>
-             </View>
 
-            {allServiceIntervals.map((item, i) => {
-              const configuredInterval = vehicle.customIntervals?.[item.key] !== undefined 
-                  ? vehicle.customIntervals[item.key] 
-                  : { km: item.interval, months: item.intervalMonths };
-              
-              const intervalKm = typeof configuredInterval === 'object' && configuredInterval !== null ? configuredInterval.km : configuredInterval;
-              const intervalMonths = typeof configuredInterval === 'object' && configuredInterval !== null ? configuredInterval.months : null;
+          {/* Maintenance Intervals */}
+          <Layout level="1" style={styles.sectionCard}>
+            <View style={styles.sectionHeaderRow}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Droplet size={20} color={theme['color-primary-500']} />
+                <Text category="h6" style={{ fontWeight: '700' }}>
+                  Maintenance Schedule
+                </Text>
+              </View>
+              <TouchableOpacity onPress={handleOpenIntervals} style={{ padding: 4 }}>
+                <Settings size={18} color={theme['text-hint-color']} />
+              </TouchableOpacity>
+            </View>
 
-              const lastLog = vehicle.logs?.find(l => l.type === item.key || l.type === item.label);
-              const lastDate = lastLog ? new Date(lastLog.date) : null;
-              const lastMileage = vehicle.serviceStatus?.[item.key] || 0;
+            {evaluatedIntervals.map((item) => {
+              const barColor =
+                item.urgency === 'overdue'
+                  ? theme['color-danger-500']
+                  : item.urgency === 'due_soon'
+                    ? theme['color-warning-500']
+                    : theme['color-success-500'];
 
-              let kmProgress = 0, kmRemaining = 0, kmOverdue = false;
-              let timeProgress = 0, timeRemainingDays = 0, timeOverdue = false;
-
-              if (intervalKm) {
-                  const nextKm = lastMileage + intervalKm;
-                  kmRemaining = nextKm - vehicle.mileage;
-                  kmProgress = Math.max(0, Math.min(100, (1 - kmRemaining/intervalKm) * 100));
-                  kmOverdue = kmRemaining < 0;
+              const remainParts: string[] = [];
+              if (item.kmRemaining !== null) {
+                remainParts.push(
+                  item.kmRemaining <= 0
+                    ? `Overdue by ${formatDistance(Math.abs(item.kmRemaining), units)} ${distUnit}`
+                    : `${formatDistance(item.kmRemaining, units)} ${distUnit} left`,
+                );
               }
-
-              if (intervalMonths) {
-                  if (!lastDate) {
-                      timeProgress = 0;
-                      timeRemainingDays = intervalMonths * 30.44; 
-                      timeOverdue = false;
-                  } else {
-                      const nextDate = new Date(lastDate);
-                      nextDate.setMonth(nextDate.getMonth() + intervalMonths);
-                      const now = new Date();
-                      const diffTime = nextDate.getTime() - now.getTime();
-                      timeRemainingDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                      const diffMonths = timeRemainingDays / 30.44;
-                      timeProgress = Math.max(0, Math.min(100, (1 - diffMonths / intervalMonths) * 100));
-                      timeOverdue = timeRemainingDays < 0;
-                  }
+              if (item.daysRemaining !== null) {
+                remainParts.push(
+                  item.daysRemaining <= 0
+                    ? `Overdue by ${Math.abs(item.daysRemaining)}d`
+                    : `${item.daysRemaining}d left`,
+                );
               }
-
-              let isOverdue = false;
-              let progress = 0;
-              let displayRemaining = '';
-
-              if (intervalKm && intervalMonths) {
-                  isOverdue = kmOverdue || timeOverdue;
-                  progress = Math.max(kmProgress, timeProgress);
-                  
-                  if (kmOverdue && timeOverdue) {
-                      displayRemaining = `${Math.abs(kmRemaining).toLocaleString()}${distUnit} & ${Math.abs(Math.floor(timeRemainingDays/30.44))}mo OVER`;
-                  } else if (kmOverdue) {
-                      displayRemaining = `${Math.abs(kmRemaining).toLocaleString()}${distUnit} OVER`;
-                  } else if (timeOverdue) {
-                      displayRemaining = `${Math.abs(Math.floor(timeRemainingDays/30.44))}mo OVER`;
-                  } else {
-                      if (kmProgress > timeProgress) {
-                          displayRemaining = `${kmRemaining.toLocaleString()}${distUnit} left`;
-                      } else {
-                          displayRemaining = timeRemainingDays > 30 ? `${Math.floor(timeRemainingDays/30.44)}mo left` : `${timeRemainingDays} days left`;
-                      }
-                  }
-              } else if (intervalKm) {
-                  isOverdue = kmOverdue;
-                  progress = kmProgress;
-                  displayRemaining = isOverdue ? `${Math.abs(kmRemaining).toLocaleString()}${distUnit} OVER` : `${kmRemaining.toLocaleString()}${distUnit} left`;
-              } else if (intervalMonths) {
-                  isOverdue = timeOverdue;
-                  progress = timeProgress;
-                  const absDays = Math.abs(timeRemainingDays);
-                  displayRemaining = isOverdue 
-                    ? (absDays > 60 ? `${Math.floor(absDays/30.44)}mo OVER` : `${absDays} days OVER`)
-                    : (absDays > 60 ? `${Math.floor(absDays/30.44)}mo left` : `${absDays} days left`);
-              } else {
-                  displayRemaining = "No interval set";
-              }
-
-              const Icon = item.icon || Wrench;
 
               return (
-                <View key={i} style={[styles.healthRow, i === 0 && {marginTop: 16}, i === allServiceIntervals.length -1 && { borderBottomWidth: 0 }]}>
-                  <View style={styles.healthIcon}>
-                    <Icon size={18} color={isOverdue ? theme['color-danger-500'] : theme['text-hint-color']} />
+                <View key={item.key} style={styles.intervalRow}>
+                  <View style={styles.sectionHeaderRow}>
+                    <Text category="s2" style={{ fontWeight: '600' }}>
+                      {item.label}
+                    </Text>
+                    <Text
+                      category="c2"
+                      style={{ color: barColor, fontWeight: '700' }}
+                    >
+                      {remainParts.length > 0 ? remainParts.join(' • ') : 'No logs yet'}
+                    </Text>
                   </View>
-                  <View style={{flex: 1}}>
-                    <View style={styles.healthMeta}>
-                        <Text category="s2">{item.label}</Text>
-                        <Text category="c2" status={isOverdue ? 'danger' : 'basic'} style={{fontWeight: isOverdue?'bold':'normal'}}>
-                           {displayRemaining}
-                        </Text>
-                    </View>
-                    <View style={styles.progressBg}>
-                        <View style={[
-                            styles.progressFill, 
-                            { width: `${progress}%`, backgroundColor: isOverdue ? theme['color-danger-500'] : (progress > 80 ? theme['color-warning-500'] : theme['color-success-500']) }
-                        ]} />
-                    </View>
+                  <View style={styles.progressTrack}>
+                    <View
+                      style={{
+                        width: `${Math.round(item.progress * 100)}%`,
+                        height: '100%',
+                        backgroundColor: barColor,
+                        borderRadius: 4,
+                      }}
+                    />
                   </View>
                 </View>
               );
             })}
           </Layout>
 
-          <View style={styles.widgetHeader}>
-             <Text category="h6">Fuel Status</Text>
-          </View>
-          <Layout level="1" style={styles.healthCard}>
-              <View style={styles.healthRow}>
-                  <View style={styles.healthIcon}>
-                    <Activity size={18} color={theme['color-primary-500']} />
-                  </View>
-                  <View style={{flex: 1}}>
-                    <View style={styles.healthMeta}>
-                        <Text category="s2">Avg. Consumption</Text>
-                        <Text category="c2" appearance="hint">{fuelEff} {effUnit}</Text>
-                    </View>
-                  </View>
+          {/* Active Issues */}
+          {unresolvedIssuesCount > 0 ? (
+            <Layout level="1" style={styles.sectionCard}>
+              <View style={styles.sectionHeaderRow}>
+                <Text category="h6" style={{ fontWeight: '700' }}>
+                  Open Issues ({unresolvedIssuesCount})
+                </Text>
+                <Button
+                  size="tiny"
+                  appearance="ghost"
+                  onPress={() => navigation.navigate('AddIssue', { vehicleId })}
+                >
+                  + Add
+                </Button>
               </View>
-              <View style={[styles.healthRow, { borderBottomWidth: 0, marginBottom: 0 }]}>
-                  <View style={styles.healthIcon}>
-                    <TrendingUp size={18} color={theme['color-info-500']} />
+              {(vehicle.issueLogs || []).map((issue) => (
+                <TouchableOpacity
+                  key={issue.id}
+                  style={[
+                    styles.listRow,
+                    { borderBottomColor: theme['border-basic-color-3'] },
+                  ]}
+                  onPress={() =>
+                    navigation.navigate('IssueDetail', { vehicleId, issueId: issue.id })
+                  }
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text category="s2" style={{ fontWeight: '700' }}>
+                      {issue.type}
+                      {issue.dtcCode ? ` (${issue.dtcCode})` : ''}
+                    </Text>
+                    <Text category="c2" appearance="hint" numberOfLines={1}>
+                      {issue.notes || `${formatDistance(issue.mileage, units)} ${distUnit}`}
+                    </Text>
                   </View>
-                  <View style={{flex: 1}}>
-                    <View style={styles.healthMeta}>
-                        <Text category="s2">Estimated Range</Text>
-                        <Text category="c2" appearance="hint">{estimatedRange} {distUnit}</Text>
-                    </View>
-                  </View>
-              </View>
-          </Layout>
-
-          <View style={styles.sectionTitleRow}>
-             <Text category="h6">Common Faults</Text>
-             <TouchableOpacity onPress={() => setHideIssues(!hideIssues)}>
-                <Text category="c1" status="primary">{hideIssues ? 'Show' : 'Hide'}</Text>
-             </TouchableOpacity>
-          </View>
-
-          {!hideIssues && (
-             vehicle.commonIssues && vehicle.commonIssues.length > 0 ? (
-               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
-                 {vehicle.commonIssues.map((issue, idx) => (
-                    <TouchableOpacity 
-                        key={idx} 
-                        onPress={() => handleOpenIssue(issue)}
-                        activeOpacity={0.8}
-                    >
-                        <Layout level="1" style={styles.issueCard}>
-                            <View style={styles.issueHeader}>
-                                <AlertCircle size={18} color={theme['color-warning-500']} />
-                                <Text category="s2" style={{ marginLeft: 8, flex: 1, flexWrap: 'wrap' }} numberOfLines={1}>{issue.title}</Text>
-                            </View>
-                            <Text category="c1" appearance="hint" numberOfLines={2} style={{ marginBottom: 8, flex: 1 }}>{issue.symptoms}</Text>
-                            <View style={styles.issueFooter}>
-                                <Info size={12} color={theme['color-primary-500']} />
-                                <Text category="c2" status="primary" style={{marginLeft: 4}}>Tap for details</Text>
-                            </View>
-                        </Layout>
-                    </TouchableOpacity>
-                 ))}
-               </ScrollView>
-             ) : (
-                <Layout level="1" style={styles.emptyCard}>
-                   <Spinner size="small" />
-                   <Text category="c1" appearance="hint" style={{ marginTop: 8 }}>Analyzing vehicle database...</Text>
-                </Layout>
-             )
-          )}
-
-          <View style={styles.widgetHeader}>
-            <Text category="h6">Features Guide</Text>
-            <TouchableOpacity onPress={() => setHideFeatures(!hideFeatures)}>
-                <Text category="c1" status="primary">{hideFeatures ? 'Show' : 'Hide'}</Text>
-            </TouchableOpacity>
-          </View>
-          {!hideFeatures && vehicle.features && (
-             <View style={styles.featureGrid}>
-                {vehicle.features.map((feature, i) => (
-                    <TouchableOpacity key={i} onPress={() => handleFeatureTutorial(feature)}>
-                        <Layout level="1" style={styles.featureChip}>
-                            <Text category="c2">{feature}</Text>
-                        </Layout>
-                    </TouchableOpacity>
-                ))}
-             </View>
-          )}
-
-          <View style={styles.widgetHeader}>
-            <Text category="h6">Unresolved Issues</Text>
-          </View>
-
-          <Layout level="1" style={styles.historyCard}>
-            {vehicle.issueLogs && vehicle.issueLogs.length > 0 ? vehicle.issueLogs.map((log, i) => (
-                <TouchableOpacity key={`issue-${i}`} onPress={() => navigation.navigate('IssueDetail', { vehicleId, issueId: log.id })} onLongPress={() => handleDeleteLog(log.id, true)}>
-                    <View style={[styles.historyRow, { borderLeftColor: theme['color-warning-500'], borderLeftWidth: 4 }]}>
-                        <View style={{flex: 1, paddingRight: 8}}>
-                            <Text category="s2" style={{color: theme['color-warning-700']}} numberOfLines={1}>{log.type} (Issue)</Text>
-                            <Text category="c1" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} {distUnit} • {log.cost ? `${currencySymbol}${log.cost.toLocaleString()}` : 'Cost: N/A'}</Text>
-                        </View>
-                        <ChevronRight size={16} color={theme['text-hint-color']} />
-                    </View>
-                    <Divider />
+                  <ChevronRight size={18} color={theme['text-hint-color']} />
                 </TouchableOpacity>
-            )) : (
-               <View style={{padding: 24, alignItems: 'center'}}>
-                    <Text appearance="hint">No active issues recorded.</Text>
-               </View>
-            )}
+              ))}
+            </Layout>
+          ) : null}
 
-            <Text style={{paddingLeft: 16, paddingBottom: 8, paddingTop: 12, fontWeight: 'bold'}}>Total Est: {currencySymbol}{issueCost.toLocaleString()}</Text>
-          </Layout>
+          {/* Known Model Issues */}
+          {(vehicle.commonIssues || []).length > 0 ? (
+            <Layout level="1" style={styles.sectionCard}>
+              <TouchableOpacity
+                style={styles.sectionHeaderRow}
+                onPress={() => setHideIssues((h) => !h)}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Info size={18} color={theme['color-warning-500']} />
+                  <Text category="h6" style={{ fontWeight: '700' }}>
+                    Known Model Issues
+                  </Text>
+                </View>
+                <Text category="c1" appearance="hint">
+                  {hideIssues ? 'Show' : 'Hide'}
+                </Text>
+              </TouchableOpacity>
 
-          <View style={styles.widgetHeader}>
-            <Text category="h6">Recent History</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Services')}> 
-               <Text category="c1" status="primary">View All</Text>
-            </TouchableOpacity>
-          </View>
-          
-          <Layout level="1" style={styles.historyCard}>
-            {vehicle.logs.length === 0 && (!vehicle.issueLogs || vehicle.issueLogs.length === 0) ? (
-                 <View style={{padding: 24, alignItems: 'center'}}>
-                    <Text appearance="hint">No history recorded.</Text>
-                 </View>
-            ) : (
-               vehicle.logs.slice(0, 5).map((log, i) => (
-                  <TouchableOpacity key={`log-${i}`} onPress={() => navigation.navigate('ServiceDetail', { vehicleId, logId: log.id })} onLongPress={() => handleDeleteLog(log.id)}>
-                      <View style={styles.historyRow}>
-                          <View style={[styles.historyIcon, { backgroundColor: theme['color-success-100'] }]}>
-                              <CheckCircle2 size={20} color={theme['color-success-600']} />
-                          </View>
-                          <View style={{flex: 1, marginLeft: 12, paddingRight: 8}}>
-                              <Text category="s2" numberOfLines={1}>{log.type}</Text>
-                              <Text category="c2" appearance="hint">{new Date(log.date).toLocaleDateString()} • {log.mileage.toLocaleString()} {distUnit}</Text>
-                          </View>
-                          <Text category="s2" status="basic">{currencySymbol}{log.cost}</Text>
-                      </View>
-                      {i < vehicle.logs.length - 1 && <Divider />}
-                  </TouchableOpacity>
-              ))
-            )}
+              {!hideIssues
+                ? vehicle.commonIssues.map((issue, idx) => (
+                    <TouchableOpacity
+                      key={`${issue.title}-${idx}`}
+                      style={[
+                        styles.listRow,
+                        { borderBottomColor: theme['border-basic-color-3'] },
+                      ]}
+                      onPress={() => {
+                        setSelectedIssue(issue);
+                        setIssueModalVisible(true);
+                      }}
+                    >
+                      <Text category="s2" style={{ flex: 1 }}>
+                        {issue.title}
+                      </Text>
+                      <ChevronRight size={18} color={theme['text-hint-color']} />
+                    </TouchableOpacity>
+                  ))
+                : null}
+            </Layout>
+          ) : null}
 
-            <Text style={{paddingLeft: 16, paddingBottom: 8, paddingTop: 12, fontWeight: 'bold'}}>Total: {currencySymbol}{serviceCost.toLocaleString()}</Text>
-          </Layout>
+          {/* Features & AI Tutorials */}
+          {(vehicle.features || []).length > 0 ? (
+            <Layout level="1" style={styles.sectionCard}>
+              <TouchableOpacity
+                style={styles.sectionHeaderRow}
+                onPress={() => setHideFeatures((h) => !h)}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Wrench size={18} color={theme['color-info-500']} />
+                  <Text category="h6" style={{ fontWeight: '700' }}>
+                    Vehicle Features ({vehicle.features?.length || 0})
+                  </Text>
+                </View>
+                <Text category="c1" appearance="hint">
+                  {hideFeatures ? 'Show' : 'Hide'}
+                </Text>
+              </TouchableOpacity>
 
-           <Text category="h6" style={styles.sectionTitleRow}>Data Management</Text>
-           <View style={styles.actionGrid}>
-               <TouchableOpacity style={{width: '48%'}} onPress={handleExport}>
-                  <Layout level="1" style={styles.actionTile}>
-                      <View style={[styles.actionIcon, { backgroundColor: theme['color-primary-100'] }]}>
-                          <Download size={28} color={theme['color-primary-500']} />
-                      </View>
-                      <Text category="s2" style={{ fontWeight: '700' }}>Export JSON</Text>
-                  </Layout>
-               </TouchableOpacity>
-           </View>
+              {!hideFeatures ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                  {(vehicle.features || []).map((feat) => (
+                    <TouchableOpacity
+                      key={feat}
+                      onPress={() => handleFeatureTutorial(feat)}
+                      style={[
+                        styles.featureChip,
+                        {
+                          backgroundColor: theme['background-basic-color-2'],
+                          borderColor: theme['border-basic-color-3'],
+                        },
+                      ]}
+                    >
+                      <Text category="c1">{feat}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ) : null}
+            </Layout>
+          ) : null}
 
+          {/* Monthly Spend Chart */}
+          {monthlySpendData.length > 0 ? (
+            <SimpleBarChart
+              title="Monthly Spending (Fuel + Service)"
+              data={monthlySpendData}
+              valuePrefix={currencySymbol === 'Kč' ? '' : currencySymbol}
+              valueSuffix={currencySymbol === 'Kč' ? ' Kč' : ''}
+              color={theme['color-primary-500']}
+            />
+          ) : null}
         </View>
       </ScrollView>
 
-        <TutorialModal 
-selectedFeature={selectedFeature}
-styles={styles} navigation={navigation} 
-setTutorialVisible={setTutorialVisible} 
-theme={theme} 
-tutorialContent={tutorialContent} 
-tutorialLoading={tutorialLoading}
-tutorialVisible={tutorialVisible}
-/>
-{/*Issue Modal*/}
-      <Modal visible={issueModalVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setIssueModalVisible(false)} style={{ width: '90%' }}>
-          <Card disabled={true}>
-              {selectedIssue && (
-                  <>
-                    <View style={{flexDirection:'row', justifyContent:'space-between', alignItems:'center', marginBottom:16}}>
-                        <Text category="h5" status="warning" style={{flex:1}}>{selectedIssue.title}</Text>
-                        <TouchableOpacity onPress={() => setIssueModalVisible(false)}>
-                            <X size={24} color={theme['text-basic-color']} />
-                        </TouchableOpacity>
-                    </View>
-                    
-                    <Text category="s1" style={{marginBottom: 4}}>Symptoms:</Text>
-                    <Text category="p1" appearance="hint" style={{marginBottom: 16}}>{selectedIssue.symptoms}</Text>
-                    
-                    <Text category="s1" style={{marginBottom: 4}}>Recommended Fix:</Text>
-                    <Layout level="4" style={{padding: 12, borderRadius: 8}}>
-                        <Text category="p1">{selectedIssue.fix}</Text>
-                    </Layout>
-
-                    <Button style={{marginTop: 20}} status="basic" onPress={() => setIssueModalVisible(false)}>Close</Button>
-                  </>
-              )}
-          </Card>
+      {/* Update Mileage Modal */}
+      <Modal
+        visible={mileageModalVisible}
+        backdropStyle={styles.backdrop}
+        onBackdropPress={() => setMileageModalVisible(false)}
+        style={{ width: '88%' }}
+      >
+        <Card disabled={true} style={{ borderRadius: 16 }}>
+          <Text category="h6" style={{ marginBottom: 14 }}>
+            Update Odometer ({distUnit})
+          </Text>
+          <Input
+            keyboardType="numeric"
+            value={tempMileage}
+            onChangeText={setTempMileage}
+            style={{ marginBottom: 16 }}
+          />
+          <View style={styles.modalActions}>
+            <Button appearance="ghost" onPress={() => setMileageModalVisible(false)}>
+              Cancel
+            </Button>
+            <Button onPress={handleUpdateMileage}>Save</Button>
+          </View>
+        </Card>
       </Modal>
-{/*Interval Modal*/ }
-      <Modal visible={intervalModalVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setIntervalModalVisible(false)} style={{ width: '90%' }}>
-          <Card disabled={true}>
-              <View style={{flexDirection:'row', justifyContent:'space-between', alignItems:'center', marginBottom: 16}}>
-                 <Text category="h6">Edit Intervals</Text> 
-                 <TouchableOpacity onPress={() => setAddingCustomService(!addingCustomService)}>
-                    <Text status="primary" category="s2">{addingCustomService ? 'Cancel' : '+ Add'}</Text>
-                 </TouchableOpacity>
-              </View>
 
-              {addingCustomService ? (
-                  <Layout level="3" style={{marginBottom: 16, padding: 12, borderRadius: 8}}>
-                      <Text category="s2" style={{marginBottom: 8}}>New Service Type</Text>
-                      <Input 
-                        placeholder="Service Name (e.g. Tire Check)" 
-                        value={newServiceName} 
-                        onChangeText={setNewServiceName} 
-                        style={{marginBottom: 8}}
-                      />
-                      <View style={{flexDirection: 'row', gap: 8, marginBottom: 12}}>
-                          <Input 
-                            placeholder={`Mileage (${distUnit})`} 
-                            keyboardType="numeric" 
-                            value={newServiceKm} 
-                            onChangeText={setNewServiceKm} 
-                            style={{flex: 1}}
-                          />
-                          <Input 
-                            placeholder="Time (Months)" 
-                            keyboardType="numeric" 
-                            value={newServiceMonths} 
-                            onChangeText={setNewServiceMonths} 
-                            style={{flex: 1}}
-                          />
-                      </View>
-                      <Button size="small" onPress={handleAddCustomService}>Add Interval</Button>
-                  </Layout>
-              ) : (
-                <ScrollView style={{maxHeight: 400}}>
-                    {allServiceIntervals.map((item, idx) => {
-                        const isCustom = !DEFAULT_SERVICE_INTERVALS.some(d => d.key === item.key);
-                        return (
-                        <View key={idx} style={{marginBottom: 16}}>
-                            <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom:8}}>
-                                <Text category="label" appearance="hint">{item.label}</Text>
-                                {isCustom && (
-                                    <TouchableOpacity onPress={() => removeInterval(item.key)}>
-                                        <Text category="c1" status="danger">Remove</Text>
-                                    </TouchableOpacity>
-                                )}
-                            </View>
-                            <View style={{flexDirection: 'row', gap: 8}}>
-                                <Input 
-                                    placeholder={distUnit} 
-                                    keyboardType="numeric" 
-                                    size="small" 
-                                    style={{flex: 1}} 
-                                    value={editingIntervals[item.key]?.km || ''} 
-                                    onChangeText={text => setEditingIntervals(prev => ({...prev, [item.key]: { ...prev[item.key], km: text }}))} 
-                                />
-                                <Input 
-                                    placeholder="months" 
-                                    keyboardType="numeric" 
-                                    size="small" 
-                                    style={{flex: 1}} 
-                                    value={editingIntervals[item.key]?.months || ''} 
-                                    onChangeText={text => setEditingIntervals(prev => ({...prev, [item.key]: { ...prev[item.key], months: text }}))} 
-                                />
-                            </View>
-                        </View>
-                    )})}
-                </ScrollView>
-              )}
-
-              <View style={{flexDirection:'row', justifyContent:'flex-end', marginTop: 16, gap: 12}}>
-                  <Button appearance="ghost" onPress={() => setIntervalModalVisible(false)}>Cancel</Button>
-                  <Button onPress={handleSaveIntervals}>Save</Button>
-              </View>
-          </Card>
+      {/* Cost Breakdown Modal */}
+      <Modal
+        visible={costStatsVisible}
+        backdropStyle={styles.backdrop}
+        onBackdropPress={() => setCostStatsVisible(false)}
+        style={{ width: '90%' }}
+      >
+        <Card disabled={true} style={{ borderRadius: 18 }}>
+          <View style={styles.sectionHeaderRow}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <TrendingUp size={20} color={theme['color-primary-500']} />
+              <Text category="h6">Ownership Cost Breakdown</Text>
+            </View>
+            <TouchableOpacity onPress={() => setCostStatsVisible(false)}>
+              <X size={20} color={theme['text-basic-color']} />
+            </TouchableOpacity>
+          </View>
+          <Divider style={{ marginVertical: 12 }} />
+          <View style={styles.costLine}>
+            <Text category="s2">Maintenance & Services</Text>
+            <Text category="s1" style={{ fontWeight: '700' }}>
+              {formatMoney(serviceCost, 2)}
+            </Text>
+          </View>
+          <View style={styles.costLine}>
+            <Text category="s2">Fuel</Text>
+            <Text category="s1" style={{ fontWeight: '700' }}>
+              {formatMoney(fuelCost, 2)}
+            </Text>
+          </View>
+          <View style={styles.costLine}>
+            <Text category="s2">Pending Issues (Est.)</Text>
+            <Text category="s1" status="warning" style={{ fontWeight: '700' }}>
+              {formatMoney(issueCost, 2)}
+            </Text>
+          </View>
+          <Divider style={{ marginVertical: 10 }} />
+          <View style={styles.costLine}>
+            <Text category="h6">Total Spent</Text>
+            <Text category="h6" status="primary">
+              {formatMoney(totalCost, 2)}
+            </Text>
+          </View>
+          <BreakdownBar
+            items={[
+              {
+                label: 'Service',
+                value: serviceCost,
+                color: theme['color-primary-500'],
+                formatted: formatMoney(serviceCost, 0),
+              },
+              {
+                label: 'Fuel',
+                value: fuelCost,
+                color: theme['color-info-500'],
+                formatted: formatMoney(fuelCost, 0),
+              },
+              {
+                label: 'Est. Repairs',
+                value: issueCost,
+                color: theme['color-warning-500'],
+                formatted: formatMoney(issueCost, 0),
+              },
+            ]}
+          />
+        </Card>
       </Modal>
-{/*Mileage Modal*/}
-      <Modal visible={mileageModalVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setMileageModalVisible(false)} style={{ width: '80%' }}>
-          <Card disabled={true}>
-              <Text category="h6" style={{marginBottom: 16}}>Update Odometer</Text>
-              <Input
-                  keyboardType="numeric"
-                  value={tempMileage}
-                  onChangeText={setTempMileage}
-                  style={{marginBottom: 16}}
-                  accessoryRight={<Text category="c1" appearance="hint" style={{marginRight: 8}}>{distUnit}</Text>}
-              />
-              <View style={{flexDirection:'row', justifyContent:'flex-end', gap: 12}}>
-                  <Button appearance="ghost" onPress={() => setMileageModalVisible(false)}>Cancel</Button>
-                  <Button onPress={handleUpdateMileage}>Update</Button>
+
+      {/* Intervals Modal */}
+      <Modal
+        visible={intervalModalVisible}
+        backdropStyle={styles.backdrop}
+        onBackdropPress={() => setIntervalModalVisible(false)}
+        style={{ width: '92%' }}
+      >
+        <Card disabled={true} style={{ borderRadius: 18 }}>
+          <View style={styles.sectionHeaderRow}>
+            <Text category="h6">Service Intervals</Text>
+            <TouchableOpacity onPress={() => setIntervalModalVisible(false)}>
+              <X size={20} color={theme['text-basic-color']} />
+            </TouchableOpacity>
+          </View>
+          <ScrollView style={{ maxHeight: 380, marginTop: 12 }} showsVerticalScrollIndicator={false}>
+            {allServiceIntervals.map((item) => (
+              <View key={item.key} style={{ marginBottom: 14 }}>
+                <View style={styles.sectionHeaderRow}>
+                  <Text category="s2" style={{ fontWeight: '700' }}>
+                    {item.label}
+                  </Text>
+                  {item.key !== 'oil_change' ? (
+                    <TouchableOpacity onPress={() => removeInterval(item.key)}>
+                      <Trash2 size={16} color={theme['color-danger-500']} />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+                <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+                  <Input
+                    label={`Distance (${distUnit})`}
+                    keyboardType="numeric"
+                    value={editingIntervals[item.key]?.dist || ''}
+                    onChangeText={(t) =>
+                      setEditingIntervals((prev) => ({
+                        ...prev,
+                        [item.key]: { ...prev[item.key], dist: t },
+                      }))
+                    }
+                    style={{ flex: 1 }}
+                  />
+                  <Input
+                    label="Months"
+                    keyboardType="numeric"
+                    value={editingIntervals[item.key]?.months || ''}
+                    onChangeText={(t) =>
+                      setEditingIntervals((prev) => ({
+                        ...prev,
+                        [item.key]: { ...prev[item.key], months: t },
+                      }))
+                    }
+                    style={{ flex: 1 }}
+                  />
+                </View>
               </View>
-          </Card>
+            ))}
+
+            {addingCustomService ? (
+              <Layout level="2" style={{ padding: 12, borderRadius: 12, marginTop: 8 }}>
+                <Input
+                  label="Service Name"
+                  placeholder="e.g. Timing Belt"
+                  value={newServiceName}
+                  onChangeText={setNewServiceName}
+                  style={{ marginBottom: 8 }}
+                />
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+                  <Input
+                    label={`Every (${distUnit})`}
+                    keyboardType="numeric"
+                    value={newServiceDist}
+                    onChangeText={setNewServiceDist}
+                    style={{ flex: 1 }}
+                  />
+                  <Input
+                    label="Every (Months)"
+                    keyboardType="numeric"
+                    value={newServiceMonths}
+                    onChangeText={setNewServiceMonths}
+                    style={{ flex: 1 }}
+                  />
+                </View>
+                <Button size="small" onPress={handleAddCustomService}>
+                  Add Service Interval
+                </Button>
+              </Layout>
+            ) : (
+              <Button
+                size="small"
+                appearance="outline"
+                accessoryLeft={<Plus size={16} color={theme['color-primary-500']} />}
+                onPress={() => setAddingCustomService(true)}
+              >
+                Add Custom Interval
+              </Button>
+            )}
+          </ScrollView>
+
+          <View style={styles.modalActions}>
+            <Button appearance="ghost" onPress={() => setIntervalModalVisible(false)}>
+              Cancel
+            </Button>
+            <Button onPress={handleSaveIntervals}>Save</Button>
+          </View>
+        </Card>
       </Modal>
-{/*Cost Stats Modal*/}
-      <Modal visible={costStatsVisible} backdropStyle={styles.backdrop} onBackdropPress={() => setCostStatsVisible(false)} style={{ width: '85%' }}>
-          <Card disabled={true}>
-              <Text category="h5" style={{marginBottom: 4}}>Cost Breakdown</Text>
-              <Text category="c1" appearance="hint" style={{marginBottom: 20}}>Total Lifetime Expenses</Text>
-              
-              <View style={styles.costRow}>
-                  <View style={{flexDirection:'row', alignItems:'center'}}>
-                      <Wrench size={16} color={theme['color-success-500']} style={{marginRight: 8}} />
-                      <Text category="s1">Service & Maintenance</Text>
-                  </View>
-                  <Text category="s1">{currencySymbol}{serviceCost.toLocaleString()}</Text>
-              </View>
-              <Divider style={{marginVertical: 12}} />
-              
-              <View style={styles.costRow}>
-                  <View style={{flexDirection:'row', alignItems:'center'}}>
-                      <Fuel size={16} color={theme['color-info-500']} style={{marginRight: 8}} />
-                      <Text category="s1">Fuel</Text>
-                  </View>
-                  <Text category="s1">{currencySymbol}{fuelCost.toLocaleString()}</Text>
-              </View>
-              <Divider style={{marginVertical: 12}} />
 
-              <View style={styles.costRow}>
-                  <View style={{flexDirection:'row', alignItems:'center'}}>
-                      <AlertCircle size={16} color={theme['color-danger-500']} style={{marginRight: 8}} />
-                      <Text category="s2">Upcoming Costs / Issues</Text>
-                  </View>
-                  <Text category="s2">{currencySymbol}{issueCost.toLocaleString()}</Text>
-              </View>
-              <Divider style={{marginVertical: 12}} />
-
-              <View style={styles.costRow}>
-                  <Text category="h6">Total Cost</Text>
-                  <Text category="h6" status="primary">{currencySymbol}{(totalCost + issueCost).toLocaleString()}</Text>
-              </View>
-
-              <Button style={{marginTop: 24}} onPress={() => setCostStatsVisible(false)}>Close</Button>
-          </Card>
+      {/* Common Issue Detail Modal */}
+      <Modal
+        visible={issueModalVisible}
+        backdropStyle={styles.backdrop}
+        onBackdropPress={() => setIssueModalVisible(false)}
+        style={{ width: '90%' }}
+      >
+        <Card disabled={true} style={{ borderRadius: 16 }}>
+          <View style={styles.sectionHeaderRow}>
+            <Text category="h6" style={{ flex: 1 }}>
+              {selectedIssue?.title}
+            </Text>
+            <TouchableOpacity onPress={() => setIssueModalVisible(false)}>
+              <X size={20} color={theme['text-basic-color']} />
+            </TouchableOpacity>
+          </View>
+          <Text category="label" appearance="hint" style={{ marginTop: 12 }}>
+            Symptoms
+          </Text>
+          <Text category="p2" style={{ marginTop: 4 }}>
+            {selectedIssue?.symptoms}
+          </Text>
+          <Text category="label" appearance="hint" style={{ marginTop: 12 }}>
+            Typical Fix
+          </Text>
+          <Text category="p2" style={{ marginTop: 4 }}>
+            {selectedIssue?.fix}
+          </Text>
+        </Card>
       </Modal>
+
+      <TutorialModal
+        navigation={navigation}
+        tutorialLoading={tutorialLoading}
+        tutorialContent={tutorialContent}
+        styles={styles}
+        tutorialVisible={tutorialVisible}
+        selectedFeature={selectedFeature}
+        theme={theme}
+        setTutorialVisible={setTutorialVisible}
+      />
     </Layout>
   );
 }
 
 const styles = StyleSheet.create({
-  heroContainer: { height: 320, width: '100%', position: 'relative' },
+  heroContainer: { height: 245, width: '100%', position: 'relative' },
   heroImage: { width: '100%', height: '100%' },
   heroOverlay: { ...StyleSheet.absoluteFill },
-  heroNav: { position: 'absolute', top: 50, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between', zIndex: 10 },
-  roundButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.3)', alignItems: 'center', justifyContent: 'center' },
-  heroContent: { position: 'absolute', bottom: 50, left: 20, right: 20 },
-  heroTitle: { color: 'white', fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: {width: 0, height: 1}, textShadowRadius: 4 },
-  heroSubtitle: { color: 'rgba(255,255,255,0.9)', marginTop: 4 },
-  badgeRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  badge: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
-  
-  bodyContent: { padding: 20, marginTop: -30 },
-  statsScroll: { marginBottom: 30, paddingLeft: 0, marginRight: -20 },
-  statsContainer: { flexDirection: 'row', gap: 12, marginBottom: 32 },
-  statCard: { width: 165, flexDirection: 'column', alignItems: 'flex-start', padding: 16, borderRadius: 20, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4, marginRight: 12 },
-  statIconContainer: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  
-  sectionHeader: { marginBottom: 16, fontSize: 18, fontWeight: '700' },
-  actionGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 32 },
-  actionTile: { paddingVertical: 20, paddingHorizontal: 4, borderRadius: 20, alignItems: 'center', justifyContent: 'center', shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
-  actionIcon: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  
-  widgetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, marginTop: 12 },
-  editBtn: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
-  healthCard: { padding: 20, borderRadius: 20, marginBottom: 12 },
-  healthRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
-  healthIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  healthMeta: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  progressBg: { height: 8, backgroundColor: 'rgba(143, 155, 179, 0.24)', borderRadius: 4, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 4 },
-
-  historyCard: { borderRadius: 20, overflow: 'hidden', paddingVertical: 8, marginBottom: 12 },
-  historyItem: { flexDirection: 'row', alignItems: 'center', padding: 16 },
-  historyIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-
-  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  featureChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(143, 155, 179, 0.24)', marginBottom: 4 },
-
-  backdrop: { backgroundColor: 'rgba(0, 0, 0, 0.5)' },
-  costRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  
-  // Issues
-  sectionTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  horizontalScroll: { marginHorizontal: -20, paddingHorizontal: 20, paddingBottom: 10 },
-  issueCard: { width: 180, padding: 16, borderRadius: 16, marginRight: 12, shadowOpacity: 0.05, elevation: 2 },
-  issueHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-  issueFooter: { flexDirection: 'row', alignItems: 'center', marginTop: 'auto', paddingTop: 12 },
-  emptyCard: { padding: 24, alignItems: 'center', borderRadius: 16 },
-  
-  // History Row
-  historyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 },
+  heroNav: {
+    position: 'absolute',
+    left: 18,
+    right: 18,
+    zIndex: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  roundButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0,0,0,0.38)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroContent: { position: 'absolute', bottom: 26, left: 20, right: 20 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
+  badge: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  plateBadge: {
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  body: { padding: 18 },
+  alertBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    borderRadius: 14,
+    borderLeftWidth: 4,
+    marginBottom: 16,
+  },
+  statsGrid: { flexDirection: 'row', gap: 12, marginBottom: 12 },
+  statTile: {
+    padding: 16,
+    borderRadius: 18,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  shortcutRow: { flexDirection: 'row', gap: 12, marginBottom: 18 },
+  shortcutCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+  },
+  sectionCard: {
+    padding: 18,
+    borderRadius: 18,
+    marginBottom: 18,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  intervalRow: { marginTop: 14 },
+  progressTrack: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: 'rgba(128,128,128,0.18)',
+    overflow: 'hidden',
+    marginTop: 6,
+  },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  featureChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  backdrop: { backgroundColor: 'rgba(0,0,0,0.55)' },
+  modalActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 10,
+    marginTop: 14,
+  },
+  costLine: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginVertical: 6,
+  },
 });

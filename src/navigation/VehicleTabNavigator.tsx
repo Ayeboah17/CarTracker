@@ -1,30 +1,30 @@
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { Platform } from "react-native";
+import React from 'react';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
-// Screens
-import FuelDetailsScreen from "../screens/fuel/FuelDetails";
-import CarDashboardScreen from "../screens/garage/dashboard/CarDashboard";
-import GuidesScreen from "../screens/guides/guides";
-import MechanicScreen from "../screens/mechanic/Mechanic";
-import ServicesScreen from "../screens/service/ServicesScreen";
-import { VehicleTabBar } from "./VehicleTabBar";
+// Screens (exact case-sensitive paths for Linux/EAS Build & macOS)
+import FuelDetailsScreen from '../screens/fuel/FuelDetails';
+import CarDashboardScreen from '../screens/garage/dashboard/CarDashboard';
+import MechanicScreen from '../screens/mechanic/mechanic';
+import ObdDiagnosticsScreen from '../screens/obd/ObdDiagnosticsScreen';
+import ServicesScreen from '../screens/service/ServicesScreen';
+import { VehicleTabBar } from './VehicleTabBar';
 
-const Tab = createBottomTabNavigator();
+export type VehicleTabParamList = {
+  Overview: { vehicleId: string };
+  Services: { vehicleId?: string };
+  Fuel: { vehicleId: string };
+  OBD: { vehicleId?: string };
+  MechanicTab: { vehicleId?: string; prefillPrompt?: string };
+};
 
-const isIos = Platform.OS === "ios";
+const Tab = createBottomTabNavigator<VehicleTabParamList>();
 
-export default function VehicleTabNavigator({ route, navigation }: any) {
+export default function VehicleTabNavigator({ route }: any) {
   const { vehicleId } = route.params;
 
   return (
     <Tab.Navigator
-      tabBar={(props) => {
-        return isIos ? (
-          <VehicleTabBar {...props} />
-        ) : (
-          <VehicleTabBar {...props} />
-        );
-      }}
+      tabBar={(props) => <VehicleTabBar {...props} />}
       screenOptions={{ headerShown: false }}
     >
       <Tab.Screen
@@ -43,13 +43,13 @@ export default function VehicleTabNavigator({ route, navigation }: any) {
         initialParams={{ vehicleId }}
       />
       <Tab.Screen
-        name="MechanicTab"
-        component={MechanicScreen}
+        name="OBD"
+        component={ObdDiagnosticsScreen}
         initialParams={{ vehicleId }}
       />
       <Tab.Screen
-        name="GuidesTab"
-        component={GuidesScreen}
+        name="MechanicTab"
+        component={MechanicScreen}
         initialParams={{ vehicleId }}
       />
     </Tab.Navigator>

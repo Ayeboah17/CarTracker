@@ -30,7 +30,15 @@ import {
     View
 } from "react-native";
 
-export default function GuideDetailScreen({ route, navigation }) {
+import { SavedGuide } from "@/src/types/vehicle";
+
+export default function GuideDetailScreen({
+  route,
+  navigation,
+}: {
+  route: { params: { guide: SavedGuide } };
+  navigation: any;
+}) {
   const { guide: paramGuide } = route.params;
   const { updateVehicle, vehicles } = useVehicles();
   const theme = useTheme();
@@ -39,20 +47,19 @@ export default function GuideDetailScreen({ route, navigation }) {
   const vehicle = vehicles.find(
     (v) => v.savedGuides && v.savedGuides.find((g) => g.id === paramGuide.id),
   );
-  const guide = vehicle
-    ? vehicle.savedGuides.find((g) => g.id === paramGuide.id)
-    : paramGuide;
+  const guide: SavedGuide =
+    (vehicle?.savedGuides?.find((g) => g.id === paramGuide.id)) || paramGuide;
 
   const [isEditing, setIsEditing] = useState(false);
 
   // Edit States
-  const [editedTitle, setEditedTitle] = useState(guide.title);
-  const [editedTime, setEditedTime] = useState(guide.time);
-  const [editedDifficulty, setEditedDifficulty] = useState(guide.difficulty);
-  const [editedTools, setEditedTools] = useState(guide.tools || []);
-  const [editedParts, setEditedParts] = useState(guide.parts || []);
-  const [editedSteps, setEditedSteps] = useState(guide.steps || []);
-  const [editedRecommendations, setEditedRecommendations] = useState(
+  const [editedTitle, setEditedTitle] = useState<string>(guide.title);
+  const [editedTime, setEditedTime] = useState<string>(guide.time);
+  const [editedDifficulty, setEditedDifficulty] = useState<string>(guide.difficulty);
+  const [editedTools, setEditedTools] = useState<string[]>(guide.tools || []);
+  const [editedParts, setEditedParts] = useState<string[]>(guide.parts || []);
+  const [editedSteps, setEditedSteps] = useState<string[]>(guide.steps || []);
+  const [editedRecommendations, setEditedRecommendations] = useState<string[]>(
     guide.recommendations || [],
   );
 
@@ -64,7 +71,7 @@ export default function GuideDetailScreen({ route, navigation }) {
         style: "destructive",
         onPress: () => {
           if (vehicle) {
-            const updatedGuides = vehicle.savedGuides.filter(
+            const updatedGuides = (vehicle.savedGuides || []).filter(
               (g) => g.id !== guide.id,
             );
             updateVehicle(vehicle.id, { savedGuides: updatedGuides });
@@ -88,7 +95,7 @@ export default function GuideDetailScreen({ route, navigation }) {
         recommendations: editedRecommendations.filter((r) => r.trim() !== ""),
       };
 
-      const updatedGuides = vehicle.savedGuides.map((g) =>
+      const updatedGuides = (vehicle.savedGuides || []).map((g) =>
         g.id === guide.id ? updatedGuide : g,
       );
       updateVehicle(vehicle.id, { savedGuides: updatedGuides });
@@ -97,14 +104,23 @@ export default function GuideDetailScreen({ route, navigation }) {
   };
 
   // Helper to update array state at index
-  const updateItem = (setter, items, index, text) => {
+  const updateItem = (
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    items: string[],
+    index: number,
+    text: string,
+  ) => {
     const newItems = [...items];
     newItems[index] = text;
     setter(newItems);
   };
 
   // Helper to remove item
-  const removeItem = (setter, items, index) => {
+  const removeItem = (
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    items: string[],
+    index: number,
+  ) => {
     const newItems = [...items];
     newItems.splice(index, 1);
     setter(newItems);
@@ -145,7 +161,7 @@ export default function GuideDetailScreen({ route, navigation }) {
     </View>
   );
 
-  const openPdf = async (uri) => {
+  const openPdf = async (uri: string) => {
     try {
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(uri);
@@ -202,14 +218,11 @@ export default function GuideDetailScreen({ route, navigation }) {
           )}
 
           {isEditing ? (
-            <Text
-              category="s1"
-              style={{ color: "rgba(255,255,255,0.8)", marginTop: 4 }}
-            >
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
               <Input
                 value={editedTime}
                 onChangeText={setEditedTime}
-                style={{ backgroundColor: "transparent" }}
+                style={{ flex: 1, backgroundColor: "transparent" }}
                 textStyle={{ color: "white", fontWeight: "bold" }}
                 status="control"
                 placeholder="Time"
@@ -218,12 +231,12 @@ export default function GuideDetailScreen({ route, navigation }) {
               <Input
                 value={editedDifficulty}
                 onChangeText={setEditedDifficulty}
-                style={{ backgroundColor: "transparent" }}
+                style={{ flex: 1, backgroundColor: "transparent" }}
                 textStyle={{ color: "white", fontWeight: "bold" }}
                 status="control"
                 placeholder="Difficulty"
               />
-            </Text>
+            </View>
           ) : (
             <Text
               category="s1"

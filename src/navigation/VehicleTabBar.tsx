@@ -1,37 +1,32 @@
-import { useSettings } from "@/context/settingsContext";
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { BottomNavigation, BottomNavigationTab } from '@ui-kitten/components';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BottomNavigation,
-  BottomNavigationTab,
-  useTheme,
-} from "@ui-kitten/components";
-import {
-  BookOpen,
   Car,
   ClipboardList,
+  Cpu,
   Fuel,
   Sparkles,
-} from "lucide-react-native";
-import React from "react";
-import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-export const VehicleTabBar = ({ navigation, state }: any) => {
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
+} from 'lucide-react-native';
+import { useSettings } from '@/context/settingsContext';
 
+export const VehicleTabBar = ({ navigation, state }: any) => {
+  const insets = useSafeAreaInsets();
   const { isDarkMode } = useSettings();
 
-  // Lift the bar up off the bottom edge, accounting for devices with/without safe areas
-  const bottomSpacing = insets.bottom > 0 ? insets.bottom : 20;
+  const bottomSpacing = insets.bottom > 0 ? insets.bottom : 18;
+  const iconColor = isDarkMode ? '#ffffff' : '#111827';
 
   return (
     <View style={[styles.floatingContainer, { bottom: bottomSpacing }]}>
       <View
         style={{
           borderRadius: 20,
-          overflow: "hidden",
-          backgroundColor: isDarkMode ? "#222b45" : "rgba(255, 255, 255, 1)",
+          overflow: 'hidden',
+          backgroundColor: isDarkMode ? '#222b45' : 'rgba(255, 255, 255, 0.98)',
           borderWidth: 1,
-          borderColor: "rgba(255, 255, 255, 0.1)", // Full perimeter highlight
+          borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.06)',
         }}
       >
         <BottomNavigation
@@ -42,36 +37,23 @@ export const VehicleTabBar = ({ navigation, state }: any) => {
         >
           <BottomNavigationTab
             title="Overview"
-            icon={(props) => (
-              <Car {...props} color={isDarkMode ? "#ffff" : "black"} />
-            )}
+            icon={(props) => <Car {...props} color={iconColor} />}
           />
           <BottomNavigationTab
             title="Services"
-            icon={(props) => (
-              <ClipboardList
-                {...props}
-                color={isDarkMode ? "#ffff" : "black"}
-              />
-            )}
+            icon={(props) => <ClipboardList {...props} color={iconColor} />}
           />
           <BottomNavigationTab
             title="Fuel"
-            icon={(props) => (
-              <Fuel {...props} color={isDarkMode ? "#ffff" : "black"} />
-            )}
+            icon={(props) => <Fuel {...props} color={iconColor} />}
+          />
+          <BottomNavigationTab
+            title="OBD"
+            icon={(props) => <Cpu {...props} color={iconColor} />}
           />
           <BottomNavigationTab
             title="Mechanic"
-            icon={(props) => (
-              <Sparkles {...props} color={isDarkMode ? "#ffff" : "black"} />
-            )}
-          />
-          <BottomNavigationTab
-            title="Guides"
-            icon={(props) => (
-              <BookOpen {...props} color={isDarkMode ? "#ffff" : "black"} />
-            )}
+            icon={(props) => <Sparkles {...props} color={iconColor} />}
           />
         </BottomNavigation>
       </View>
@@ -81,22 +63,20 @@ export const VehicleTabBar = ({ navigation, state }: any) => {
 
 const styles = StyleSheet.create({
   floatingContainer: {
-    position: "absolute",
+    position: 'absolute',
     left: 16,
     right: 16,
     padding: 0,
-    marginBottom: 10,
-    // Add a soft drop shadow so it visually lifts off the background content
-    shadowColor: "#161616",
+    marginBottom: 8,
+    shadowColor: '#161616',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.12,
     shadowRadius: 15,
-    elevation: 5, // Android shadow
-    borderRadius: 50, // Matches the pill shape
+    elevation: 6,
+    borderRadius: 24,
   },
-
   bottomNavigation: {
-    backgroundColor: "transparent",
-    height: 60, // Slightly taller to balance the rounded corners
+    backgroundColor: 'transparent',
+    height: 62,
   },
 });

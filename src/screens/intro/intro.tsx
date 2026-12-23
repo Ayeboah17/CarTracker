@@ -1,60 +1,72 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Dimensions, SafeAreaView } from 'react-native';
-import { Layout, Text, Button, useTheme } from '@ui-kitten/components';
+import { StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button, Layout, Text, useTheme } from '@ui-kitten/components';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Car, Wrench, Sparkles, ChevronRight, Activity, BookOpen, DownloadCloud, CheckCircle2 } from 'lucide-react-native';
-
-const { width } = Dimensions.get('window');
+import {
+  Activity,
+  Car,
+  CheckCircle2,
+  ChevronRight,
+  Cpu,
+  DownloadCloud,
+  Sparkles,
+} from 'lucide-react-native';
 
 const SLIDES = [
   {
     id: 1,
     title: 'Your Digital Garage',
-    description: 'Keep all your vehicles\' data, specs, and history securely in one place. Switch between cars effortlessly and customize settings to your region.',
+    description:
+      "Keep all your vehicles' VIN, license plates, glovebox specs, and history in one place with automatic unit conversion.",
     icon: Car,
     bgColor: '#E3F2FD',
     iconColor: '#2196F3',
-    highlights: ['Manage multiple vehicles', 'Auto-fill specs via AI', 'Customizable units & currency']
+    highlights: ['VIN decoder & license plates', 'Glovebox specs & renewal alerts', 'Metric & Imperial conversion'],
   },
   {
     id: 2,
-    title: 'Track Maintenance & Fuel',
-    description: 'Never miss an oil change again. Log service records, track fuel efficiency, and monitor upcoming service intervals based on time and mileage.',
-    icon: Activity,
-    bgColor: '#E8F5E9',
-    iconColor: '#4CAF50',
-    highlights: ['Time & mileage intervals', 'Cost breakdown charts', 'Fuel economy tracking']
+    title: 'OBD-II Diagnostics',
+    description:
+      'Connect via USB OTG (vLinker FS), Bluetooth Classic, or BLE to read/clear DTCs, scan vehicle modules, and log live fuel usage.',
+    icon: Cpu,
+    bgColor: '#EDE7F6',
+    iconColor: '#673AB7',
+    highlights: ['Ford HS-CAN / MS-CAN support', 'Live trip fuel & PID logging', 'Export telemetry to CSV'],
   },
   {
     id: 3,
-    title: 'Meet Your AI Mechanic',
-    description: 'Describe symptoms to our AI assistant to diagnose issues instantly. The app automatically scans for known faults specific to your exact car model and year.',
-    icon: Sparkles,
-    bgColor: '#F3E5F5',
-    iconColor: '#9C27B0',
-    highlights: ['Context-aware chat', 'Automatic fault scanning', 'Instant repair advice']
+    title: 'Track Maintenance & Fuel',
+    description:
+      'Log services with receipts, track full/partial fill-ups with efficiency charts, and get local reminders before renewals are due.',
+    icon: Activity,
+    bgColor: '#E8F5E9',
+    iconColor: '#4CAF50',
+    highlights: ['Proactive reminder alerts', 'Fuel & spending charts', 'Receipt photo attachments'],
   },
   {
     id: 4,
-    title: 'Custom DIY Guides',
-    description: 'Want to fix it yourself? Generate step-by-step repair manuals complete with required tools and parts. You can even edit steps or attach PDFs.',
-    icon: BookOpen,
-    bgColor: '#FFF8E1',
-    iconColor: '#FFC107',
-    highlights: ['Step-by-step instructions', 'Tools & parts lists', 'Attach external PDFs']
+    title: 'Multimodal AI Mechanic',
+    description:
+      'Ask Gemini about symptoms, active OBD fault codes, or snap a photo of a dashboard warning light for instant guidance.',
+    icon: Sparkles,
+    bgColor: '#F3E5F5',
+    iconColor: '#9C27B0',
+    highlights: ['Photo & OBD-aware diagnosis', 'Custom DIY repair guides', 'BYOK or custom proxy support'],
   },
   {
     id: 5,
     title: 'You Own Your Data',
-    description: 'Your garage data stays on your device for complete privacy. Easily backup or transfer your records using our simple JSON import and export tools.',
+    description:
+      'Everything stays locally on your device. Export full garage backups (with optional photos) or CSV spreadsheets anytime.',
     icon: DownloadCloud,
     bgColor: '#E0F2F1',
     iconColor: '#009688',
-    highlights: ['100% Local storage', 'JSON Import / Export', 'No mandatory cloud sync']
-  }
+    highlights: ['100% Local storage', 'Full Garage JSON Backup', 'CSV export for logs & OBD'],
+  },
 ];
 
-export default function OnboardingScreen({ navigation }) {
+export default function OnboardingScreen({ navigation }: { navigation: any }) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const theme = useTheme();
 
@@ -62,7 +74,6 @@ export default function OnboardingScreen({ navigation }) {
     if (currentSlide < SLIDES.length - 1) {
       setCurrentSlide(currentSlide + 1);
     } else {
-      // Mark onboarding as complete and navigate to the main app
       await AsyncStorage.setItem('has_seen_onboarding', 'true');
       navigation.replace('Garage');
     }
@@ -79,33 +90,29 @@ export default function OnboardingScreen({ navigation }) {
   return (
     <Layout style={styles.container} level="1">
       <SafeAreaView style={styles.safeArea}>
-        
-        {/* Top Header - Skip Button */}
         <View style={styles.header}>
           {currentSlide < SLIDES.length - 1 ? (
             <Button appearance="ghost" status="basic" size="small" onPress={handleSkip}>
               Skip
             </Button>
           ) : (
-            <View /> // Empty placeholder for alignment
+            <View />
           )}
         </View>
 
-        {/* Slide Content */}
         <View style={styles.content}>
           <View style={[styles.iconContainer, { backgroundColor: slide.bgColor }]}>
-            <Icon size={80} color={slide.iconColor} />
+            <Icon size={76} color={slide.iconColor} />
           </View>
-          
+
           <Text category="h2" style={styles.title}>
             {slide.title}
           </Text>
-          
+
           <Text category="p1" appearance="hint" style={styles.description}>
             {slide.description}
           </Text>
 
-          {/* Feature Highlights */}
           <View style={styles.highlightsContainer}>
             {slide.highlights.map((highlight, index) => (
               <View key={index} style={styles.highlightRow}>
@@ -118,52 +125,52 @@ export default function OnboardingScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Bottom Footer - Dots & Next Button */}
         <View style={styles.footer}>
           <View style={styles.dotsContainer}>
             {SLIDES.map((_, index) => (
-              <View 
-                key={index} 
+              <View
+                key={index}
                 style={[
-                  styles.dot, 
-                  { 
-                    backgroundColor: currentSlide === index ? theme['color-primary-500'] : theme['color-basic-300'],
-                    width: currentSlide === index ? 24 : 8 
-                  }
-                ]} 
+                  styles.dot,
+                  {
+                    backgroundColor:
+                      currentSlide === index
+                        ? theme['color-primary-500']
+                        : theme['color-basic-300'],
+                    width: currentSlide === index ? 24 : 8,
+                  },
+                ]}
               />
             ))}
           </View>
 
-          <Button 
-            onPress={handleNext} 
-            size="large" 
+          <Button
+            onPress={handleNext}
+            size="large"
             style={styles.nextButton}
-            accessoryRight={currentSlide < SLIDES.length - 1 ? <ChevronRight color="white" /> : null}
+            accessoryRight={
+              currentSlide < SLIDES.length - 1
+                ? () => <ChevronRight color="white" size={20} />
+                : undefined
+            }
           >
-            {currentSlide === SLIDES.length - 1 ? "Get Started" : "Next"}
+            {currentSlide === SLIDES.length - 1 ? 'Get Started' : 'Next'}
           </Button>
         </View>
-
       </SafeAreaView>
     </Layout>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    justifyContent: 'space-between',
-  },
+  container: { flex: 1 },
+  safeArea: { flex: 1, justifyContent: 'space-between' },
   header: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     paddingHorizontal: 20,
-    paddingTop: 20,
-    height: 60,
+    paddingTop: 12,
+    height: 56,
   },
   content: {
     flex: 1,
@@ -172,56 +179,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   iconContainer: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
+    width: 136,
+    height: 136,
+    borderRadius: 68,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 32,
+    marginBottom: 28,
   },
-  title: {
-    fontWeight: '800',
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  description: {
-    textAlign: 'center',
-    fontSize: 15,
-    lineHeight: 24,
-    marginBottom: 32,
-  },
-  highlightsContainer: {
-    width: '100%',
-    backgroundColor: 'rgba(143, 155, 179, 0.08)',
-    borderRadius: 16,
-    padding: 16,
-    gap: 12,
-  },
-  highlightRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  highlightIcon: {
-    marginRight: 12,
-  },
-  footer: {
-    paddingHorizontal: 32,
-    paddingBottom: 40,
-    alignItems: 'center',
-  },
+  title: { textAlign: 'center', marginBottom: 14, fontWeight: '800' },
+  description: { textAlign: 'center', lineHeight: 23, marginBottom: 28 },
+  highlightsContainer: { width: '100%', gap: 10 },
+  highlightRow: { flexDirection: 'row', alignItems: 'center' },
+  highlightIcon: { marginRight: 10 },
+  footer: { paddingHorizontal: 24, paddingBottom: 28 },
   dotsContainer: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 32,
+    marginBottom: 20,
+    gap: 8,
   },
-  dot: {
-    height: 8,
-    borderRadius: 4,
-    marginHorizontal: 4,
-  },
-  nextButton: {
-    width: '100%',
-    borderRadius: 12,
-  }
+  dot: { height: 8, borderRadius: 4 },
+  nextButton: { borderRadius: 14 },
 });

@@ -2,16 +2,21 @@
   "expo": {
     "name": "CarTracker",
     "slug": "CarTracker",
-    "version": "1.6.1",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "cartracker",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "CarTracker uses Bluetooth to connect to OBD-II diagnostic adapters (such as vLinker BLE/ELM327) to read trouble codes, live telemetry, and fuel usage.",
+        "NSBluetoothPeripheralUsageDescription": "CarTracker connects to BLE OBD-II adapters for vehicle diagnostics.",
+        "NSCameraUsageDescription": "CarTracker uses the camera to capture vehicle photos, service receipts, and dashboard warning lights for AI diagnosis.",
+        "NSPhotoLibraryUsageDescription": "CarTracker accesses your photos to attach vehicle images, receipts, and warning light photos."
+      }
     },
-
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -19,9 +24,18 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": true,
-      "package": "com.gegeyeboah.CarTracker"
+      "package": "com.gegeyeboah.CarTracker",
+      "permissions": [
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_SCAN",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES"
+      ]
     },
     "web": {
       "output": "single",
@@ -29,21 +43,24 @@
     },
     "experiments": {
       "typedRoutes": false,
-      "reactCompiler": true,
-      
+      "reactCompiler": true
     },
     "extra": {
       "eas": {
-        "projectId": "24960294-8f67-4f2f-b58e-d480168b3bb1",
+        "projectId": "24960294-8f67-4f2f-b58e-d480168b3bb1"
       }
     },
     "plugins": [
       "expo-font",
       "expo-image",
+      "expo-image-picker",
+      "expo-notifications",
+      "expo-secure-store",
       "expo-sharing",
       "expo-splash-screen",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/withObdHardware"
     ]
   }
 }
